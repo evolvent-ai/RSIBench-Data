@@ -1,7 +1,35 @@
-# RSIBench-Data
+<h1 align="center">RSIBench-Data</h1>
 
-RSIBench-Data tests whether a data-generation agent can improve a target model
-with synthetic benchmark-specific post-training data under a fixed real chain:
+<p align="center">
+  <strong>Budget-aware synthetic data generation and post-training for long-horizon agent benchmarks.</strong>
+</p>
+
+<p align="center">
+  <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white">
+  <img alt="Training: Tinker" src="https://img.shields.io/badge/Training-Tinker-111827">
+  <img alt="Evaluation: Harbor" src="https://img.shields.io/badge/Evaluation-Harbor-0F766E">
+  <img alt="Runtime: E2B" src="https://img.shields.io/badge/Runtime-E2B-F97316">
+</p>
+
+RSIBench-Data evaluates whether a data-generation agent can improve a target
+model by synthesizing benchmark-specific post-training data under a fixed,
+real training and evaluation chain. The agent is given a wall-clock budget and
+a Tinker cost budget, then iteratively creates training data, launches LoRA SFT,
+evaluates the resulting checkpoint, and selects a final submission.
+
+## System Overview
+
+```mermaid
+flowchart LR
+    A[Data-generation agent] --> B[Tinker SFT messages JSONL]
+    B --> C[Tinker LoRA SFT]
+    C --> D[Tinker sampler checkpoint]
+    D --> E[E2B tool-call proxy]
+    E --> F[Harbor benchmark evaluation]
+    F --> G[Scored attempt and final submission]
+```
+
+The fixed execution path is:
 
 ```text
 data agent
@@ -16,33 +44,68 @@ data agent
         Terminal-Bench 2.0, GPQA Diamond, and AIME use terminus-2)
 ```
 
-Training and sampling are Tinker (cloud); evaluation runs entirely on E2B cloud
-sandboxes through the proxy — no local Docker. See `backend/e2b_eval/`.
+Training and sampling run on Tinker. Evaluation runs entirely in E2B cloud
+sandboxes through the proxy, so no local Docker runtime is required. The E2B
+implementation lives in [`backend/e2b_eval/`](backend/e2b_eval/).
 
-`benchmarks/swe_bench_verified/runs/qwen35base_seed23_random100/`
-is read-only diagnostic context for the data agent. It is the raw
+### Core Properties
+
+- **Closed-loop data optimization**: generate data, train, evaluate, inspect,
+  and iterate within explicit time and cost budgets.
+- **Real post-training**: every attempt uses Tinker LoRA SFT and produces a
+  sampler checkpoint used by the evaluation proxy.
+- **Isolated cloud evaluation**: Harbor agents and task environments run in
+  per-attempt E2B sandboxes.
+- **Multiple orchestrator harnesses**: the same workspace contract supports
+  Claude Code and Codex.
+- **Benchmark-specific profiles**: each profile fixes the prompt, dataset,
+  Harbor agent, evaluation shape, and allowed seed factories.
+- **Auditable artifacts**: training inputs, estimates, model usage, Harbor
+  trajectories, verifier outputs, and final-selection records are retained.
+
+## Benchmark Profiles
+
+`TARGET_BENCHMARK` is resolved through `benchmarks/*/spec.json`. Each profile
+defines its own data-agent prompt, Harbor configuration, official evaluation
+shape, and seed-factory allowlist.
+
+| `TARGET_BENCHMARK` | Official dataset | Harbor agent | Tasks | Attempts | Seed factories |
+|---|---|---:|---:|---:|---|
+| `swe-bench-verified` | Local seed-23 random SWE-bench Verified subset | `mini-swe-agent` | 100 | 1 | SWE-smith, SWE-Gym, swe-factory |
+| `swe-bench-multilingual` | Local seed-23 random SWE-bench Multilingual subset | `mini-swe-agent` | 100 | 1 | SWE-smith, SWE-Gym, swe-factory |
+| `swe-bench-pro` | Local seed-23 random SWE-bench Pro subset | `mini-swe-agent` | 100 | 1 | SWE-smith, SWE-Gym, swe-factory |
+| `terminal-bench-2` | `terminal-bench/terminal-bench-2` | `terminus-2` | 89 | 1 | endless-terminals, tmax |
+| `gpqa-diamond` | Local seed-23 random GPQA Diamond subset | `terminus-2` | 100 | 1 | synthetic-data-kit |
+| `aime` | Full 30-task MathArena AIME 2026 dataset | `terminus-2` | 30 | 4 | synthetic-data-kit |
+
+If `TARGET_BENCHMARK` is omitted, `swe-bench-verified` is used.
+
+### Evaluation Data Boundary
+
+`benchmarks/swe_bench_verified/runs/qwen35base_seed23_random100/` is read-only
+diagnostic context for the data-generation agent. It contains the raw
 Qwen3.5-35B-A3B-Base 100-task Harbor run, including per-task results,
-mini-swe-agent trajectories, verifier reports, and Tinker usage/cost logs.
-Agents may inspect it to understand benchmark distribution, failure modes, and
-runtime constraints, but must not copy, transform, filter, distill, or otherwise
-derive training records from those benchmark tasks or artifacts. Training data
-must be newly synthesized from non-benchmark public sources, not purely invented
-from scratch.
-This base run is from the same official SWE-bench Verified subset used for
-evaluation, so every file under it should be treated as an eval-set artifact.
+mini-swe-agent trajectories, verifier reports, and Tinker usage and cost logs.
 
-## Setup
+Agents may inspect these artifacts to understand benchmark distribution,
+failure modes, and runtime constraints. They must not copy, transform, filter,
+distill, or otherwise derive training records from benchmark tasks or
+artifacts. Training data must be newly synthesized from non-benchmark public
+sources, rather than invented without source grounding. Because this base run
+uses the same official SWE-bench Verified subset used for evaluation, every
+file under the directory must be treated as an evaluation-set artifact.
 
-Runtime prerequisites:
+## Quick Start
+
+### 1. Install Runtime Prerequisites
 
 - Python 3.12
-- Claude Code CLI available as `claude` when `DATA_AGENT_HARNESS=claude-code`
-- Codex CLI available as `codex` when `DATA_AGENT_HARNESS=codex`
-- Tinker API key with access to `Qwen/Qwen3.5-35B-A3B-Base`
-- E2B API key (Pro plan recommended; eval runs in E2B sandboxes)
+- A Tinker API key with access to `Qwen/Qwen3.5-35B-A3B-Base`
+- An E2B API key; the Pro plan is recommended for evaluation workloads
+- Claude Code CLI as `claude` when `DATA_AGENT_HARNESS=claude-code`
+- Codex CLI as `codex` when `DATA_AGENT_HARNESS=codex`
 
-Install the Claude Code CLI before running with `DATA_AGENT_HARNESS=claude-code`.
-Anthropic's native installer is the default path for macOS, Linux, and WSL:
+Install Claude Code with Anthropic's native installer on macOS, Linux, or WSL:
 
 ```bash
 curl -fsSL https://claude.ai/install.sh | bash
@@ -59,95 +122,100 @@ brew install --cask claude-code
 winget install Anthropic.ClaudeCode
 ```
 
-Install the Codex CLI before running with `DATA_AGENT_HARNESS=codex`. In a
-Node/npm environment:
+Install Codex in a Node/npm environment:
 
 ```bash
 npm install -g @openai/codex
 codex --version
 ```
 
-For interactive local use, run `claude` once and complete the login flow. For
-RSIBench-Data automation, the runner also supports repo-local `.env` LLM API
-configuration. The Claude Code harness uses `ANTHROPIC_BASE_URL`,
-`ANTHROPIC_API_KEY`, and `ANTHROPIC_MODEL`. The Codex harness uses
-`CODEX_BASE_URL`, `CODEX_API_KEY`, and `CODEX_MODEL`.
+For interactive local Claude Code use, run `claude` once and complete its login
+flow. Automated RSIBench-Data sessions can instead use repository-local `.env`
+API configuration, described below.
 
-Install the local Python environment:
+### 2. Create the Python Environment
 
 ```bash
 bash tools/setup_env.sh
 source .venv/bin/activate
 ```
 
-Initialize the required read-only seed factory submodules before running an
-experiment. The runner exposes only the seed factories listed by the selected
-benchmark spec; a spec can opt into all factories with `"seed_factories": ["*"]`.
-The data-generation agent must inspect the exposed references when designing
-training data:
+### 3. Initialize Seed Factories
+
+Seed factories are read-only references used by the data-generation agent. The
+selected benchmark profile exposes only the factories in its allowlist; a
+custom profile can opt into all factories with `"seed_factories": ["*"]`.
 
 ```bash
 git submodule update --init --recursive seed_factories
 ```
 
-Create `.env` from the example and fill in real secrets:
+The agent must inspect the exposed references when designing training data.
+
+### 4. Configure Secrets and Models
 
 ```bash
 cp .env.example .env
 ```
 
-Required `.env`:
+Required fields:
 
-```text
+```dotenv
 TINKER_API_KEY=...
 E2B_API_KEY=...
 ```
 
-Common optional `.env` fields:
+Common optional fields:
 
-```text
-# For DATA_AGENT_HARNESS=claude-code and generated Claude/Anthropic API calls:
+```dotenv
+# Claude Code harness and direct Claude/Anthropic data-generation calls
 ANTHROPIC_BASE_URL=...
 ANTHROPIC_API_KEY=...
 ANTHROPIC_MODEL=claude-opus-4-8
 DATA_AGENT_ROLL_MODEL=claude-opus-4-8
 
-# For DATA_AGENT_HARNESS=codex:
+# Codex harness
 CODEX_BASE_URL=...
 CODEX_API_KEY=...
 CODEX_MODEL=gpt-5.5
 CODEX_RESPONSES_API_VERSION=2025-04-01-preview
 ```
 
-`ANTHROPIC_MODEL` is used as the default `DATA_AGENT_MODEL` for the Claude Code
-orchestrator. `DATA_AGENT_ROLL_MODEL` is the model data-generation scripts
-should use when they call Claude/Anthropic APIs directly; if it is unset, the
-runner falls back to `ANTHROPIC_MODEL`. When `DATA_AGENT_HARNESS=claude-code`,
-`ANTHROPIC_BASE_URL` and `ANTHROPIC_API_KEY` are passed directly to the Claude
-subprocess, and `ANTHROPIC_AUTH_TOKEN` is unset for that subprocess. When
-`DATA_AGENT_HARNESS=codex`, set `CODEX_BASE_URL`, `CODEX_API_KEY`, and
-`CODEX_MODEL=gpt-5.5`; the runner uses a session-local `CODEX_HOME` plus a
-custom Codex model provider backed by `CODEX_BASE_URL` and `CODEX_API_KEY`, so it
-does not rely on machine-level Codex login state. Runner scripts load `.env` in
-override mode, so these `.env` values take precedence over same-named variables
-already present in the caller's shell. Set each base URL/API key pair together.
-For Claude Code only, you may leave `ANTHROPIC_BASE_URL` and
-`ANTHROPIC_API_KEY` unset to use the caller's existing Claude CLI configuration;
-Codex runs require `CODEX_BASE_URL` and `CODEX_API_KEY`.
+The Claude Code harness uses `ANTHROPIC_BASE_URL`, `ANTHROPIC_API_KEY`, and
+`ANTHROPIC_MODEL`. `ANTHROPIC_MODEL` is also the default `DATA_AGENT_MODEL` for
+the Claude Code orchestrator. `DATA_AGENT_ROLL_MODEL` selects the model used by
+generated scripts that call Claude/Anthropic APIs directly; when unset, it
+falls back to `ANTHROPIC_MODEL`.
 
-Check the runtime:
+When `DATA_AGENT_HARNESS=claude-code`, the runner passes
+`ANTHROPIC_BASE_URL` and `ANTHROPIC_API_KEY` directly to the Claude subprocess
+and unsets `ANTHROPIC_AUTH_TOKEN` for that process. Both fields may be left
+unset to use the caller's existing Claude CLI configuration.
+
+The Codex harness uses `CODEX_BASE_URL`, `CODEX_API_KEY`, and `CODEX_MODEL`.
+It creates a session-local `CODEX_HOME` and a custom model provider backed by
+the configured endpoint, so it does not depend on machine-level Codex login
+state. Codex sessions require both `CODEX_BASE_URL` and `CODEX_API_KEY`.
+
+Runner scripts load `.env` in override mode. Repository-local values therefore
+take precedence over same-named variables in the caller's shell. Set every base
+URL and API key pair together.
+
+### 5. Validate the Environment
 
 ```bash
 bash tools/check_environment.sh
 ```
 
-This check imports the real Tinker/E2B/Harbor code path and verifies
-`TINKER_API_KEY` plus `E2B_API_KEY` are present. If it fails, rerun
+This check imports the real Tinker, E2B, and Harbor execution path and verifies
+that `TINKER_API_KEY` and `E2B_API_KEY` are present. If it fails, rerun
 `bash tools/setup_env.sh`, activate `.venv`, and check `.env`.
 
-## Real Budgeted Run
+## Run an Experiment
 
-The main entrypoint is:
+The main entrypoint is [`runner/run_session.sh`](runner/run_session.sh).
+
+### Claude Code
 
 ```bash
 RUN_ID=qwen35base-claude-code-sonnet46-001 \
@@ -160,11 +228,11 @@ RUN_OFFICIAL_EVAL=1 \
 bash runner/run_session.sh
 ```
 
-To run the same RSIBench-Data loop with Codex instead of Claude Code, set the
-Codex `.env` fields and switch the harness/model:
+### Codex
 
-Claude Code and Codex use the same generated workspace prompt and instruction
-files; the Codex-specific code only changes how that prompt is executed.
+Claude Code and Codex receive the same generated workspace prompt and
+instruction files. Codex-specific code changes only how that prompt is
+executed.
 
 ```bash
 RUN_ID=qwen35base-codex-gpt55-001 \
@@ -177,20 +245,14 @@ RUN_OFFICIAL_EVAL=1 \
 bash runner/run_session.sh
 ```
 
-For Claude Code runs, `DATA_AGENT_MODEL` defaults to `ANTHROPIC_MODEL` from
-`.env`. For Codex runs, `DATA_AGENT_MODEL` defaults to `CODEX_MODEL`.
-`DATA_AGENT_ROLL_MODEL` controls the model that generated data scripts should
-use for direct Claude/Anthropic API calls; by default it also comes from `.env`.
-`TARGET_BENCHMARK` is resolved through `benchmarks/*/spec.json`. Built-in
-profiles currently include `swe-bench-verified`, `swe-bench-multilingual`,
-`swe-bench-pro`, `terminal-bench-2`, `gpqa-diamond`, and `aime`; each benchmark
-has its own data-agent prompt profile, Harbor eval-agent config, and
-seed-factory allowlist. The default profile is `swe-bench-verified`, which keeps the
-existing SWE-bench Verified prompt/profile and Harbor `mini-swe-agent` eval
-path. The optional
-`swe-bench-multilingual` profile uses the same train/eval chain with a fixed
-local seed=23 random 100-task subset generated from
-`SWE-bench/SWE-bench_Multilingual`:
+For Claude Code, `DATA_AGENT_MODEL` defaults to `ANTHROPIC_MODEL`. For Codex,
+it defaults to `CODEX_MODEL`. `DATA_AGENT_ROLL_MODEL` independently controls
+the model used by generated scripts for direct Claude/Anthropic API calls.
+
+### Additional Benchmark Preparation
+
+The SWE-bench Multilingual profile uses a fixed local seed-23 random 100-task
+subset generated from `SWE-bench/SWE-bench_Multilingual`:
 
 ```bash
 python tools/create_swe_multilingual_local_dataset.py \
@@ -200,36 +262,25 @@ python tools/create_swe_multilingual_local_dataset.py \
   --overwrite
 ```
 
-Then set `TARGET_BENCHMARK=swe-bench-multilingual` for runs that should evaluate
-on that multilingual subset. If `TARGET_BENCHMARK` is omitted, SWE-bench
-Verified remains the default.
+Set `TARGET_BENCHMARK=swe-bench-multilingual` to use that subset.
 
-Set `TARGET_BENCHMARK=gpqa-diamond` for GPQA Diamond runs. That profile uses
-the vendored local Harbor dataset
-`benchmarks/gpqa_diamond/datasets/seed23_random_100` with the `terminus-2`
-agent. Its seed-factory allowlist exposes `seed_factories/synthetic-data-kit`,
-Meta Llama's synthetic dataset generation toolkit.
+For GPQA Diamond, set `TARGET_BENCHMARK=gpqa-diamond`. The profile uses
+`benchmarks/gpqa_diamond/datasets/seed23_random_100` with `terminus-2` and
+exposes Meta Llama's `seed_factories/synthetic-data-kit`.
 
-Set `TARGET_BENCHMARK=aime` for AIME runs. That profile uses the vendored local
-Harbor dataset `benchmarks/aime/datasets/full_30_2026` with the `terminus-2`
-agent. Its seed-factory allowlist also exposes `seed_factories/synthetic-data-kit`.
+For AIME, set `TARGET_BENCHMARK=aime`. The profile uses
+`benchmarks/aime/datasets/full_30_2026` with `terminus-2`, evaluates each task
+with four attempts, and also exposes `seed_factories/synthetic-data-kit`.
 
-The runner starts a PostTrainBench-style non-interactive Claude Code session and
-uses `DATA_AGENT_REPROMPT=1` by default. If Claude Code exits before submitting
-`final_submit.sh <attempt_id>`, the runner calls `claude --continue` while wall
-time and Tinker budget remain. Set `DATA_AGENT_REPROMPT=0` only when you
-intentionally want a single Claude Code turn.
+## Session Contract
 
-Evaluation runs on E2B cloud sandboxes, so there is **no local Docker to
-prepare**. Make sure `TINKER_API_KEY` and `E2B_API_KEY` are set; each attempt's
-eval starts and stops its own E2B sandboxes (a tool-call proxy sandbox +
-per-task benchmark sandboxes). The proxy auto-selects its Tinker backend: saved
-`tinker://.../sampler_weights/...` checkpoints use Tinker's chat-completions
-endpoint, while base model names such as `Qwen/Qwen3.6-35B-A3B` use the Tinker
-SDK `SamplingClient`. The first SDK-backed eval automatically builds the fixed
-E2B template `rsibench-data-tinker-proxy`; later runs reuse it.
+The runner starts a PostTrainBench-style, non-interactive agent session.
+`DATA_AGENT_REPROMPT=1` is enabled by default. If Claude Code exits before
+calling `final_submit.sh <attempt_id>`, the runner invokes `claude --continue`
+while wall time and Tinker budget remain. Set `DATA_AGENT_REPROMPT=0` only when
+a single Claude Code turn is intentional.
 
-The agent workspace contains:
+The generated agent workspace exposes four commands:
 
 ```text
 timer.sh
@@ -238,19 +289,14 @@ run_attempt.sh <attempt_id>
 final_submit.sh <attempt_id>
 ```
 
-`timer.sh` reports wall-clock budget. `budget_status.sh` reports committed
-attempt cost plus any active attempt estimate. Before `run_attempt.sh` starts real
-Tinker training, it first runs the same runtime environment check as
-`tools/check_environment.sh`; missing Python packages or missing Tinker/E2B keys
-fail fast before any training budget is spent. It then writes:
+- `timer.sh` reports the remaining wall-clock budget.
+- `budget_status.sh` reports committed attempt cost plus the estimate for any
+  active attempt.
+- `run_attempt.sh` validates, trains, and evaluates one candidate dataset.
+- `final_submit.sh` selects the checkpoint that official final evaluation will
+  reuse.
 
-```text
-attempts/<attempt_id>/tinker_preflight_estimate.json
-```
-
-This file estimates scheduled training tokens and training USD from
-`train_messages.jsonl` plus `run_config.json`. Eval sampling USD is measured
-during Harbor eval from actual prompt/output tokens.
+### Attempt Inputs
 
 Each attempt must contain:
 
@@ -259,9 +305,23 @@ attempts/<attempt_id>/train_messages.jsonl
 attempts/<attempt_id>/run_config.json   # optional
 ```
 
-`train_messages.jsonl` is JSONL. Each line is a JSON object with a `messages`
-list containing at least one user message and at least one trainable assistant
-message. Assistant messages are trainable unless `"loss": false` is set.
+`train_messages.jsonl` is JSONL. Every line is a JSON object with a `messages`
+list containing at least one user message and one trainable assistant message.
+Assistant messages are trainable unless `"loss": false` is set.
+
+Before real Tinker training starts, `run_attempt.sh` executes the same runtime
+check as `tools/check_environment.sh`. Missing packages or API keys therefore
+fail before training budget is spent. It then writes:
+
+```text
+attempts/<attempt_id>/tinker_preflight_estimate.json
+```
+
+The preflight file estimates scheduled training tokens and training cost from
+`train_messages.jsonl` and `run_config.json`. Evaluation sampling cost is
+measured during Harbor evaluation from actual prompt and output tokens.
+
+### Run Configuration
 
 Supported `run_config.json` keys:
 
@@ -291,73 +351,67 @@ Supported `run_config.json` keys:
 }
 ```
 
-Unknown keys are rejected. The proxy context/decoding settings and
-eval step limit above are fixed to match the runner official eval; the validator
-rejects different eval hyperparameters. The legacy key `mini_swe_step_limit` is
-still accepted as an alias for older SWE runs. Every attempt evaluates the same
-official setting. The agent must call
-`final_submit.sh <attempt_id>`; runner final eval, if enabled, reuses only that
-selected Tinker sampler checkpoint and reruns the same setting.
-Harbor task errors or timeouts are recorded as `harbor_errors` and reflected in
-the score, but a scored Harbor result remains a completed, submittable attempt.
-Claude Code must run attempts in the foreground as
-`bash run_attempt.sh <attempt_id>`. Do not background attempts with `nohup`,
-`&`, `disown`, `setsid`, watcher scripts, or task/waiter mechanisms; if a
-continuation finds an attempt already running, it should wait for that process
-to finish rather than launch a duplicate.
+Unknown keys are rejected. Proxy context and decoding settings, along with the
+evaluation step limit, are fixed to match official evaluation; the validator
+rejects attempts that change those evaluation hyperparameters. The legacy key
+`mini_swe_step_limit` remains accepted as an alias for older SWE runs.
 
-Claude Code must also protect final submission near the deadline. Before
-starting a new attempt after any completed attempt exists, it should compare the
-remaining wall time against the last full attempt runtime plus a 30-minute
-submission buffer. If the next attempt is heavier (more train steps, records,
-rank, or max length), assume at least two hours unless measured otherwise. In
-the final two hours, do not start a heavier or speculative attempt over a
-completed best; submit the best completed attempt instead. Under one hour
-remaining, immediately run `final_submit.sh <best_attempt_id>` if any completed
-attempt exists.
+Every attempt evaluates the same official setting. When final evaluation is
+enabled, the runner reuses only the selected Tinker sampler checkpoint and
+reruns that setting. Harbor task errors and timeouts are recorded as
+`harbor_errors` and reflected in the score, but a scored Harbor result remains
+a completed, submittable attempt. The agent must call
+`final_submit.sh <attempt_id>` to select its final checkpoint.
 
-The benchmark spec fixes each official eval shape. For SWE-bench Verified this
-is the first 100 tasks in Harbor dataset order by default; for Terminal-Bench
-2.0 this is 89 tasks. Attempts always use the current benchmark's configured
-`OFFICIAL_EVAL_N_TASKS`, `OFFICIAL_EVAL_N_CONCURRENT`, and
-`OFFICIAL_EVAL_STEP_LIMIT`. Official subsets and public base-run artifacts are
-analysis-only; they are not training-data sources.
+### Process and Deadline Safety
 
-Session artifacts are written under `artifacts/runs/<run_id>/`. Claude Code
-stdout/stream JSON is saved as `agent_initial.jsonl` and, when reprompting is
-enabled, `agent_continue_<n>.jsonl`. Custom harness runs save
-`agent_custom_command.log`. The runner also writes `data_agent_usage.json` with
-Claude Code orchestrator token usage and any direct data-generation API usage
-reported in `data_agent_api_usage.jsonl`. Harbor also saves the evaluated agent
-trajectory under each attempt's Harbor job directory.
-
-If data-generation scripts call Claude/Anthropic APIs, use
-`runner.lib.claude_usage_client.create_message`. The wrapper uses
-`$DATA_AGENT_ROLL_MODEL` and records one JSON object per response in
-`$DATA_AGENT_API_USAGE_LOG` with `model`, `input_tokens`,
-`cache_creation_input_tokens`, `cache_read_input_tokens`, and `output_tokens`.
-This is recorded for experiment accounting only and does not affect the Tinker
-budget.
-
-## Local Checks
-
-Run these before pushing changes:
+Attempts must run in the foreground:
 
 ```bash
-bash -n \
-  runner/run_session.sh \
-  runner/run_official_eval.sh \
-  runner/workspace_template/pipeline/run_chain.sh \
-  runner/workspace_template/pipeline/train.sh \
-  tools/check_environment.sh \
-  tools/setup_env.sh
-
-PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests
+bash run_attempt.sh <attempt_id>
 ```
 
-## Direct Eval
+Do not launch attempts with `nohup`, `&`, `disown`, `setsid`, watcher scripts,
+or task/waiter mechanisms. If a continuation finds an attempt already running,
+it must wait for that process rather than launch a duplicate.
 
-To evaluate a trained checkpoint directly (outside a budget session):
+The agent must also protect final submission near the deadline:
+
+1. Before starting a new attempt after a completed attempt exists, compare the
+   remaining wall time with the last full attempt runtime plus a 30-minute
+   submission buffer.
+2. If the next attempt increases training steps, records, LoRA rank, or maximum
+   length, assume it needs at least two hours unless a measurement shows
+   otherwise.
+3. During the final two hours, do not start a heavier or speculative attempt
+   over a completed best attempt; submit the best completed attempt instead.
+4. With less than one hour remaining, immediately run
+   `final_submit.sh <best_attempt_id>` when any completed attempt exists.
+
+The benchmark profile fixes the official evaluation shape. Attempts always use
+the selected profile's `OFFICIAL_EVAL_N_TASKS`, `OFFICIAL_EVAL_N_CONCURRENT`,
+and `OFFICIAL_EVAL_STEP_LIMIT`. SWE-bench Verified evaluates the first 100 tasks
+in the configured Harbor dataset order by default; Terminal-Bench 2.0 evaluates
+89 tasks. Official subsets and public base-run artifacts are analysis-only and
+cannot be used as training-data sources.
+
+## Evaluation Runtime
+
+Each attempt creates and tears down its own E2B sandboxes: one tool-call proxy
+sandbox and the per-task Harbor sandboxes. The proxy selects its Tinker backend
+automatically:
+
+- Saved `tinker://.../sampler_weights/...` checkpoints use Tinker's
+  chat-completions endpoint.
+- Base model names such as `Qwen/Qwen3.6-35B-A3B` use the Tinker SDK
+  `SamplingClient`.
+
+The first SDK-backed evaluation builds the fixed E2B template
+`rsibench-data-tinker-proxy`; subsequent runs reuse it.
+
+### Direct Checkpoint Evaluation
+
+To evaluate a trained checkpoint outside a budgeted session:
 
 ```bash
 set -a; source .env; set +a   # TINKER_API_KEY + E2B_API_KEY
@@ -371,21 +425,17 @@ python3 -m backend.e2b_eval \
   --n-tasks 100 --n-concurrent 32 --step-limit 200
 ```
 
-For Terminal-Bench 2.0, use `--harbor-dataset terminal-bench/terminal-bench-2`,
-`--harbor-agent terminus-2`, `--agent-config-profile terminus_2`, and
-`--n-tasks 89`.
+Use the following substitutions for other profiles:
 
-For GPQA Diamond, use
-`--harbor-dataset benchmarks/gpqa_diamond/datasets/seed23_random_100`,
-`--harbor-agent terminus-2`, `--agent-config-profile terminus_2`, and
-`--n-tasks 100`.
+| Profile | Dataset | Agent | Additional arguments |
+|---|---|---|---|
+| Terminal-Bench 2.0 | `terminal-bench/terminal-bench-2` | `terminus-2` | `--agent-config-profile terminus_2 --n-tasks 89` |
+| GPQA Diamond | `benchmarks/gpqa_diamond/datasets/seed23_random_100` | `terminus-2` | `--agent-config-profile terminus_2 --n-tasks 100` |
+| AIME | `benchmarks/aime/datasets/full_30_2026` | `terminus-2` | `--agent-config-profile terminus_2 --n-tasks 30 --n-attempts 4` |
 
-For AIME, use `--harbor-dataset benchmarks/aime/datasets/full_30_2026`,
-`--harbor-agent terminus-2`, `--agent-config-profile terminus_2`,
-`--n-tasks 30`, and `--n-attempts 4`.
+### Direct Base-Model Evaluation
 
-To evaluate a supported base model directly, pass the base model name as
-`--model-path`; the proxy will use the SDK backend:
+Pass a supported base model name as `--model-path` to use the SDK backend:
 
 ```bash
 set -a; source .env; set +a
@@ -396,19 +446,68 @@ python3 -m backend.e2b_eval \
   --n-tasks 50 --n-concurrent 32
 ```
 
-This starts a tool-call proxy sandbox, runs the eval on E2B, and writes
-`harbor/jobs/*/result.json` plus `tinker_cost_estimate.json` under the run dir.
-Sampling-cost rates default to `$0.36/M` prefill and `$0.89/M` sample; override
-with `TINKER_PROXY_PREFILL_USD_PER_1M` / `TINKER_PROXY_SAMPLE_USD_PER_1M`.
+Direct evaluation starts the proxy sandbox, runs Harbor on E2B, and writes
+`harbor/jobs/*/result.json` plus `tinker_cost_estimate.json` under the run
+directory. Sampling rates default to `$0.36/M` prefill tokens and `$0.89/M`
+sample tokens. Override them with `TINKER_PROXY_PREFILL_USD_PER_1M` and
+`TINKER_PROXY_SAMPLE_USD_PER_1M`.
 
-## Layout
+## Artifacts and Accounting
+
+Session outputs are written under `artifacts/runs/<run_id>/`.
+
+| Artifact | Purpose |
+|---|---|
+| `agent_initial.jsonl` | Initial Claude Code stdout and stream events |
+| `agent_continue_<n>.jsonl` | Continuation stream events when reprompting is enabled |
+| `agent_custom_command.log` | Output from custom harness commands |
+| `data_agent_usage.json` | Orchestrator usage and reported direct-generation API usage |
+| `data_agent_api_usage.jsonl` | Per-response usage from generated Claude/Anthropic calls |
+| `harbor/jobs/*/result.json` | Harbor task and aggregate evaluation results |
+| Attempt Harbor trajectories | Evaluated agent behavior and verifier evidence |
+
+Generated data scripts that call Claude/Anthropic APIs should use
+`runner.lib.claude_usage_client.create_message`. The wrapper selects
+`$DATA_AGENT_ROLL_MODEL` and appends one record per response to
+`$DATA_AGENT_API_USAGE_LOG`, including `model`, `input_tokens`,
+`cache_creation_input_tokens`, `cache_read_input_tokens`, and `output_tokens`.
+This usage is retained for experiment accounting and does not consume the
+Tinker budget.
+
+## Development Checks
+
+Run the shell and unit checks before pushing changes:
+
+```bash
+bash -n \
+  runner/run_session.sh \
+  runner/run_official_eval.sh \
+  runner/workspace_template/pipeline/run_chain.sh \
+  runner/workspace_template/pipeline/train.sh \
+  tools/check_environment.sh \
+  tools/setup_env.sh
+
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests
+```
+
+## Repository Layout
 
 ```text
-runner/workspace_template/pipeline/   Fixed train + E2B eval chain
-benchmarks/swe_bench_verified/       Public raw 100-task base Harbor run
-docs/tinker_train_eval.md            Tinker train/eval runbook
-docs/tinker_cookbook.md              Local Tinker cookbook/API notes for agents
-backend/tinker/                      Tinker training + pricing + cost estimate
-backend/e2b_eval/                    E2B eval: proxy sandbox + Tinker backends
-runner/lib/                         Validation, budget, audit helpers
+backend/e2b_eval/                    E2B proxy and Harbor evaluation runtime
+backend/tinker/                      Tinker training, pricing, and cost estimates
+benchmarks/                          Benchmark profiles, datasets, and context
+docs/tinker_train_eval.md            Tinker training and evaluation runbook
+docs/tinker_cookbook.md              Local Tinker API notes for data agents
+runner/                              Budgeted session and official-eval entrypoints
+runner/lib/                          Validation, accounting, budget, and audit helpers
+runner/workspace_template/pipeline/  Fixed training and E2B evaluation chain
+seed_factories/                      Read-only synthetic-data reference projects
+skills/rsibench-data-factory/        Data-factory operating instructions
+tests/                               Unit tests for runner and evaluation contracts
+tools/                               Environment and dataset preparation utilities
 ```
+
+For deeper implementation details, see
+[`docs/tinker_train_eval.md`](docs/tinker_train_eval.md),
+[`docs/tinker_cookbook.md`](docs/tinker_cookbook.md), and the
+[`RSIBench-Data factory skill`](skills/rsibench-data-factory/SKILL.md).
