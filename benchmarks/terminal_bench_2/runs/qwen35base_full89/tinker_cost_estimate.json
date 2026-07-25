@@ -1,0 +1,15 @@
+{
+  "prompt_tokens": 38429355,
+  "completion_tokens": 1233126,
+  "estimated_prefill_usd": 13.8345678,
+  "estimated_sample_usd": 1.0974821399999999,
+  "estimated_total_usd": 14.93204994,
+  "pricing_model": "Qwen/Qwen3.5-35B-A3B-Base",
+  "proxy_url": "https://8000-ia8lpqn0igkzy0yvjhpm0.e2b.app",
+  "harbor_dataset": "terminal-bench/terminal-bench-2",
+  "harbor_agent": "terminus-2",
+  "agent_config_profile": "terminus_2",
+  "n_tasks": 89,
+  "n_concurrent": 32,
+  "step_limit": 200
+}

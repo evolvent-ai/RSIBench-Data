@@ -1,0 +1,188 @@
+{
+  "source_dataset": "MathArena/aime_2026",
+  "source_split": "train",
+  "n_tasks": 30,
+  "output_dir": "benchmarks/aime/datasets/full_30_2026",
+  "tasks": [
+    {
+      "index": 0,
+      "source_problem_idx": 1,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_1",
+      "answer": "277"
+    },
+    {
+      "index": 1,
+      "source_problem_idx": 2,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_2",
+      "answer": "62"
+    },
+    {
+      "index": 2,
+      "source_problem_idx": 3,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_3",
+      "answer": "79"
+    },
+    {
+      "index": 3,
+      "source_problem_idx": 4,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_4",
+      "answer": "70"
+    },
+    {
+      "index": 4,
+      "source_problem_idx": 5,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_5",
+      "answer": "65"
+    },
+    {
+      "index": 5,
+      "source_problem_idx": 6,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_6",
+      "answer": "441"
+    },
+    {
+      "index": 6,
+      "source_problem_idx": 7,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_7",
+      "answer": "396"
+    },
+    {
+      "index": 7,
+      "source_problem_idx": 8,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_8",
+      "answer": "244"
+    },
+    {
+      "index": 8,
+      "source_problem_idx": 9,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_9",
+      "answer": "29"
+    },
+    {
+      "index": 9,
+      "source_problem_idx": 10,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_10",
+      "answer": "156"
+    },
+    {
+      "index": 10,
+      "source_problem_idx": 11,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_11",
+      "answer": "896"
+    },
+    {
+      "index": 11,
+      "source_problem_idx": 12,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_12",
+      "answer": "161"
+    },
+    {
+      "index": 12,
+      "source_problem_idx": 13,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_13",
+      "answer": "39"
+    },
+    {
+      "index": 13,
+      "source_problem_idx": 14,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_14",
+      "answer": "681"
+    },
+    {
+      "index": 14,
+      "source_problem_idx": 15,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_15",
+      "answer": "83"
+    },
+    {
+      "index": 15,
+      "source_problem_idx": 16,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_16",
+      "answer": "178"
+    },
+    {
+      "index": 16,
+      "source_problem_idx": 17,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_17",
+      "answer": "243"
+    },
+    {
+      "index": 17,
+      "source_problem_idx": 18,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_18",
+      "answer": "503"
+    },
+    {
+      "index": 18,
+      "source_problem_idx": 19,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_19",
+      "answer": "279"
+    },
+    {
+      "index": 19,
+      "source_problem_idx": 20,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_20",
+      "answer": "190"
+    },
+    {
+      "index": 20,
+      "source_problem_idx": 21,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_21",
+      "answer": "50"
+    },
+    {
+      "index": 21,
+      "source_problem_idx": 22,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_22",
+      "answer": "754"
+    },
+    {
+      "index": 22,
+      "source_problem_idx": 23,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_23",
+      "answer": "245"
+    },
+    {
+      "index": 23,
+      "source_problem_idx": 24,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_24",
+      "answer": "669"
+    },
+    {
+      "index": 24,
+      "source_problem_idx": 25,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_25",
+      "answer": "850"
+    },
+    {
+      "index": 25,
+      "source_problem_idx": 26,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_26",
+      "answer": "132"
+    },
+    {
+      "index": 26,
+      "source_problem_idx": 27,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_27",
+      "answer": "223"
+    },
+    {
+      "index": 27,
+      "source_problem_idx": 28,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_28",
+      "answer": "107"
+    },
+    {
+      "index": 28,
+      "source_problem_idx": 29,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_29",
+      "answer": "157"
+    },
+    {
+      "index": 29,
+      "source_problem_idx": 30,
+      "path": "benchmarks/aime/datasets/full_30_2026/aime2026_30",
+      "answer": "393"
+    }
+  ]
+}

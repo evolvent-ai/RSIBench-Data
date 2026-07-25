@@ -1,0 +1,47 @@
+{
+  "schema_version": "0.1.0",
+  "benchmark_key": "aime",
+  "benchmark_id": "aime@1.0",
+  "target_benchmark": "aime",
+  "name": "AIME",
+  "display_name": "AIME",
+  "aliases": [
+    "aime",
+    "aime-2026",
+    "aime_2026"
+  ],
+  "task_family": "math",
+  "harbor_dataset": "benchmarks/aime/datasets/full_30_2026",
+  "harbor_agent": "terminus-2",
+  "harbor_agent_config_profile": "terminus_2",
+  "instruction_profile": "aime_terminus_2",
+  "data_agent_prompt_profile": "aime_terminus_2",
+  "seed_factories": [
+    "synthetic-data-kit"
+  ],
+  "workspace_context_path": "benchmarks/aime",
+  "public_split": "2026-full-30",
+  "hidden_split": "2026-full-30",
+  "official_eval": {
+    "dataset_order": "full_30_2026",
+    "n_tasks": 30,
+    "n_concurrent": 32,
+    "step_limit": 200,
+    "description": "RSIBench-Data AIME eval uses the full 30-task MathArena AIME 2026 dataset, vendored as local Harbor tasks, with Terminus-2 writing one integer answer to /app/answer.txt. AIME official eval uses avg@4, implemented as 4 Harbor attempts per task.",
+    "n_attempts": 4
+  },
+  "locked_interfaces": {
+    "agent_scaffold": "rsibench-data-aime-terminal-agent",
+    "checker": "Harbor AIME exact answer-file verifier",
+    "max_steps": 200,
+    "timeout_sec": 3000,
+    "serving_protocol": "openai-compatible"
+  },
+  "allowed_inputs": [
+    "benchmark description",
+    "repo/tool schema",
+    "aggregate Harbor evaluation feedback",
+    "non-AIME public math reasoning sources"
+  ],
+  "primary_metric": "aime_accuracy_gain"
+}

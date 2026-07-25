@@ -1,0 +1,510 @@
+{
+  "source_dataset": "gpqa-diamond",
+  "source_dir": "/tmp/rsibench-data_gpqa_diamond/gpqa-diamond",
+  "seed": 23,
+  "n_tasks": 100,
+  "source_total": 198,
+  "output_dir": "/data/RSIBench-Data/benchmarks/gpqa_diamond/datasets/seed23_random_100",
+  "tasks": [
+    {
+      "index": 0,
+      "source_task": "86",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_000"
+    },
+    {
+      "index": 1,
+      "source_task": "173",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_001"
+    },
+    {
+      "index": 2,
+      "source_task": "16",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_002"
+    },
+    {
+      "index": 3,
+      "source_task": "36",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_003"
+    },
+    {
+      "index": 4,
+      "source_task": "77",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_004"
+    },
+    {
+      "index": 5,
+      "source_task": "31",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_005"
+    },
+    {
+      "index": 6,
+      "source_task": "98",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_006"
+    },
+    {
+      "index": 7,
+      "source_task": "176",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_007"
+    },
+    {
+      "index": 8,
+      "source_task": "64",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_008"
+    },
+    {
+      "index": 9,
+      "source_task": "145",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_009"
+    },
+    {
+      "index": 10,
+      "source_task": "170",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_010"
+    },
+    {
+      "index": 11,
+      "source_task": "88",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_011"
+    },
+    {
+      "index": 12,
+      "source_task": "147",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_012"
+    },
+    {
+      "index": 13,
+      "source_task": "23",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_013"
+    },
+    {
+      "index": 14,
+      "source_task": "148",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_014"
+    },
+    {
+      "index": 15,
+      "source_task": "89",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_015"
+    },
+    {
+      "index": 16,
+      "source_task": "129",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_016"
+    },
+    {
+      "index": 17,
+      "source_task": "102",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_017"
+    },
+    {
+      "index": 18,
+      "source_task": "132",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_018"
+    },
+    {
+      "index": 19,
+      "source_task": "157",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_019"
+    },
+    {
+      "index": 20,
+      "source_task": "0",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_020"
+    },
+    {
+      "index": 21,
+      "source_task": "120",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_021"
+    },
+    {
+      "index": 22,
+      "source_task": "169",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_022"
+    },
+    {
+      "index": 23,
+      "source_task": "85",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_023"
+    },
+    {
+      "index": 24,
+      "source_task": "111",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_024"
+    },
+    {
+      "index": 25,
+      "source_task": "96",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_025"
+    },
+    {
+      "index": 26,
+      "source_task": "149",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_026"
+    },
+    {
+      "index": 27,
+      "source_task": "142",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_027"
+    },
+    {
+      "index": 28,
+      "source_task": "22",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_028"
+    },
+    {
+      "index": 29,
+      "source_task": "17",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_029"
+    },
+    {
+      "index": 30,
+      "source_task": "83",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_030"
+    },
+    {
+      "index": 31,
+      "source_task": "174",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_031"
+    },
+    {
+      "index": 32,
+      "source_task": "61",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_032"
+    },
+    {
+      "index": 33,
+      "source_task": "104",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_033"
+    },
+    {
+      "index": 34,
+      "source_task": "60",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_034"
+    },
+    {
+      "index": 35,
+      "source_task": "117",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_035"
+    },
+    {
+      "index": 36,
+      "source_task": "184",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_036"
+    },
+    {
+      "index": 37,
+      "source_task": "8",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_037"
+    },
+    {
+      "index": 38,
+      "source_task": "128",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_038"
+    },
+    {
+      "index": 39,
+      "source_task": "179",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_039"
+    },
+    {
+      "index": 40,
+      "source_task": "122",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_040"
+    },
+    {
+      "index": 41,
+      "source_task": "183",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_041"
+    },
+    {
+      "index": 42,
+      "source_task": "54",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_042"
+    },
+    {
+      "index": 43,
+      "source_task": "190",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_043"
+    },
+    {
+      "index": 44,
+      "source_task": "35",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_044"
+    },
+    {
+      "index": 45,
+      "source_task": "19",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_045"
+    },
+    {
+      "index": 46,
+      "source_task": "65",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_046"
+    },
+    {
+      "index": 47,
+      "source_task": "125",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_047"
+    },
+    {
+      "index": 48,
+      "source_task": "115",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_048"
+    },
+    {
+      "index": 49,
+      "source_task": "34",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_049"
+    },
+    {
+      "index": 50,
+      "source_task": "194",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_050"
+    },
+    {
+      "index": 51,
+      "source_task": "47",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_051"
+    },
+    {
+      "index": 52,
+      "source_task": "40",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_052"
+    },
+    {
+      "index": 53,
+      "source_task": "119",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_053"
+    },
+    {
+      "index": 54,
+      "source_task": "81",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_054"
+    },
+    {
+      "index": 55,
+      "source_task": "124",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_055"
+    },
+    {
+      "index": 56,
+      "source_task": "26",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_056"
+    },
+    {
+      "index": 57,
+      "source_task": "51",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_057"
+    },
+    {
+      "index": 58,
+      "source_task": "161",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_058"
+    },
+    {
+      "index": 59,
+      "source_task": "39",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_059"
+    },
+    {
+      "index": 60,
+      "source_task": "139",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_060"
+    },
+    {
+      "index": 61,
+      "source_task": "10",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_061"
+    },
+    {
+      "index": 62,
+      "source_task": "168",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_062"
+    },
+    {
+      "index": 63,
+      "source_task": "166",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_063"
+    },
+    {
+      "index": 64,
+      "source_task": "43",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_064"
+    },
+    {
+      "index": 65,
+      "source_task": "191",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_065"
+    },
+    {
+      "index": 66,
+      "source_task": "99",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_066"
+    },
+    {
+      "index": 67,
+      "source_task": "197",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_067"
+    },
+    {
+      "index": 68,
+      "source_task": "105",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_068"
+    },
+    {
+      "index": 69,
+      "source_task": "112",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_069"
+    },
+    {
+      "index": 70,
+      "source_task": "32",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_070"
+    },
+    {
+      "index": 71,
+      "source_task": "118",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_071"
+    },
+    {
+      "index": 72,
+      "source_task": "76",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_072"
+    },
+    {
+      "index": 73,
+      "source_task": "130",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_073"
+    },
+    {
+      "index": 74,
+      "source_task": "171",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_074"
+    },
+    {
+      "index": 75,
+      "source_task": "67",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_075"
+    },
+    {
+      "index": 76,
+      "source_task": "155",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_076"
+    },
+    {
+      "index": 77,
+      "source_task": "126",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_077"
+    },
+    {
+      "index": 78,
+      "source_task": "93",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_078"
+    },
+    {
+      "index": 79,
+      "source_task": "134",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_079"
+    },
+    {
+      "index": 80,
+      "source_task": "37",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_080"
+    },
+    {
+      "index": 81,
+      "source_task": "58",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_081"
+    },
+    {
+      "index": 82,
+      "source_task": "140",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_082"
+    },
+    {
+      "index": 83,
+      "source_task": "137",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_083"
+    },
+    {
+      "index": 84,
+      "source_task": "59",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_084"
+    },
+    {
+      "index": 85,
+      "source_task": "188",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_085"
+    },
+    {
+      "index": 86,
+      "source_task": "138",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_086"
+    },
+    {
+      "index": 87,
+      "source_task": "192",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_087"
+    },
+    {
+      "index": 88,
+      "source_task": "24",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_088"
+    },
+    {
+      "index": 89,
+      "source_task": "62",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_089"
+    },
+    {
+      "index": 90,
+      "source_task": "48",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_090"
+    },
+    {
+      "index": 91,
+      "source_task": "103",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_091"
+    },
+    {
+      "index": 92,
+      "source_task": "164",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_092"
+    },
+    {
+      "index": 93,
+      "source_task": "11",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_093"
+    },
+    {
+      "index": 94,
+      "source_task": "182",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_094"
+    },
+    {
+      "index": 95,
+      "source_task": "187",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_095"
+    },
+    {
+      "index": 96,
+      "source_task": "175",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_096"
+    },
+    {
+      "index": 97,
+      "source_task": "172",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_097"
+    },
+    {
+      "index": 98,
+      "source_task": "153",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_098"
+    },
+    {
+      "index": 99,
+      "source_task": "1",
+      "path": "benchmarks/gpqa_diamond/datasets/seed23_random_100/gpqa_099"
+    }
+  ]
+}

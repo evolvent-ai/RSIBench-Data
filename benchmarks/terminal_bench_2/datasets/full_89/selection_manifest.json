@@ -1,0 +1,545 @@
+{
+  "harbor_dataset": "terminal-bench/terminal-bench-2",
+  "harbor_ref": "sha256:c6fc2e2382c1dbae99b2d5ecd2f4f4a60c3c01e0d84642d69b4afd92e99d078b",
+  "dataset_order": "harbor_default",
+  "selection": "full",
+  "seed": null,
+  "n_tasks": 89,
+  "output_dir": "benchmarks/terminal_bench_2/datasets/full_89",
+  "tasks": [
+    {
+      "index": 0,
+      "task_name": "adaptive-rejection-sampler",
+      "harbor_task": "terminal-bench/adaptive-rejection-sampler",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/adaptive-rejection-sampler"
+    },
+    {
+      "index": 1,
+      "task_name": "bn-fit-modify",
+      "harbor_task": "terminal-bench/bn-fit-modify",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/bn-fit-modify"
+    },
+    {
+      "index": 2,
+      "task_name": "break-filter-js-from-html",
+      "harbor_task": "terminal-bench/break-filter-js-from-html",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/break-filter-js-from-html"
+    },
+    {
+      "index": 3,
+      "task_name": "build-cython-ext",
+      "harbor_task": "terminal-bench/build-cython-ext",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/build-cython-ext"
+    },
+    {
+      "index": 4,
+      "task_name": "build-pmars",
+      "harbor_task": "terminal-bench/build-pmars",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/build-pmars"
+    },
+    {
+      "index": 5,
+      "task_name": "build-pov-ray",
+      "harbor_task": "terminal-bench/build-pov-ray",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/build-pov-ray"
+    },
+    {
+      "index": 6,
+      "task_name": "caffe-cifar-10",
+      "harbor_task": "terminal-bench/caffe-cifar-10",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/caffe-cifar-10"
+    },
+    {
+      "index": 7,
+      "task_name": "cancel-async-tasks",
+      "harbor_task": "terminal-bench/cancel-async-tasks",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/cancel-async-tasks"
+    },
+    {
+      "index": 8,
+      "task_name": "chess-best-move",
+      "harbor_task": "terminal-bench/chess-best-move",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/chess-best-move"
+    },
+    {
+      "index": 9,
+      "task_name": "circuit-fibsqrt",
+      "harbor_task": "terminal-bench/circuit-fibsqrt",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/circuit-fibsqrt"
+    },
+    {
+      "index": 10,
+      "task_name": "cobol-modernization",
+      "harbor_task": "terminal-bench/cobol-modernization",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/cobol-modernization"
+    },
+    {
+      "index": 11,
+      "task_name": "code-from-image",
+      "harbor_task": "terminal-bench/code-from-image",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/code-from-image"
+    },
+    {
+      "index": 12,
+      "task_name": "compile-compcert",
+      "harbor_task": "terminal-bench/compile-compcert",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/compile-compcert"
+    },
+    {
+      "index": 13,
+      "task_name": "configure-git-webserver",
+      "harbor_task": "terminal-bench/configure-git-webserver",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/configure-git-webserver"
+    },
+    {
+      "index": 14,
+      "task_name": "constraints-scheduling",
+      "harbor_task": "terminal-bench/constraints-scheduling",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/constraints-scheduling"
+    },
+    {
+      "index": 15,
+      "task_name": "count-dataset-tokens",
+      "harbor_task": "terminal-bench/count-dataset-tokens",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/count-dataset-tokens"
+    },
+    {
+      "index": 16,
+      "task_name": "crack-7z-hash",
+      "harbor_task": "terminal-bench/crack-7z-hash",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/crack-7z-hash"
+    },
+    {
+      "index": 17,
+      "task_name": "custom-memory-heap-crash",
+      "harbor_task": "terminal-bench/custom-memory-heap-crash",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/custom-memory-heap-crash"
+    },
+    {
+      "index": 18,
+      "task_name": "db-wal-recovery",
+      "harbor_task": "terminal-bench/db-wal-recovery",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/db-wal-recovery"
+    },
+    {
+      "index": 19,
+      "task_name": "distribution-search",
+      "harbor_task": "terminal-bench/distribution-search",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/distribution-search"
+    },
+    {
+      "index": 20,
+      "task_name": "dna-assembly",
+      "harbor_task": "terminal-bench/dna-assembly",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/dna-assembly"
+    },
+    {
+      "index": 21,
+      "task_name": "dna-insert",
+      "harbor_task": "terminal-bench/dna-insert",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/dna-insert"
+    },
+    {
+      "index": 22,
+      "task_name": "extract-elf",
+      "harbor_task": "terminal-bench/extract-elf",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/extract-elf"
+    },
+    {
+      "index": 23,
+      "task_name": "extract-moves-from-video",
+      "harbor_task": "terminal-bench/extract-moves-from-video",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/extract-moves-from-video"
+    },
+    {
+      "index": 24,
+      "task_name": "feal-differential-cryptanalysis",
+      "harbor_task": "terminal-bench/feal-differential-cryptanalysis",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/feal-differential-cryptanalysis"
+    },
+    {
+      "index": 25,
+      "task_name": "feal-linear-cryptanalysis",
+      "harbor_task": "terminal-bench/feal-linear-cryptanalysis",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/feal-linear-cryptanalysis"
+    },
+    {
+      "index": 26,
+      "task_name": "filter-js-from-html",
+      "harbor_task": "terminal-bench/filter-js-from-html",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/filter-js-from-html"
+    },
+    {
+      "index": 27,
+      "task_name": "financial-document-processor",
+      "harbor_task": "terminal-bench/financial-document-processor",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/financial-document-processor"
+    },
+    {
+      "index": 28,
+      "task_name": "fix-code-vulnerability",
+      "harbor_task": "terminal-bench/fix-code-vulnerability",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/fix-code-vulnerability"
+    },
+    {
+      "index": 29,
+      "task_name": "fix-git",
+      "harbor_task": "terminal-bench/fix-git",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/fix-git"
+    },
+    {
+      "index": 30,
+      "task_name": "fix-ocaml-gc",
+      "harbor_task": "terminal-bench/fix-ocaml-gc",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/fix-ocaml-gc"
+    },
+    {
+      "index": 31,
+      "task_name": "gcode-to-text",
+      "harbor_task": "terminal-bench/gcode-to-text",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/gcode-to-text"
+    },
+    {
+      "index": 32,
+      "task_name": "git-leak-recovery",
+      "harbor_task": "terminal-bench/git-leak-recovery",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/git-leak-recovery"
+    },
+    {
+      "index": 33,
+      "task_name": "git-multibranch",
+      "harbor_task": "terminal-bench/git-multibranch",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/git-multibranch"
+    },
+    {
+      "index": 34,
+      "task_name": "gpt2-codegolf",
+      "harbor_task": "terminal-bench/gpt2-codegolf",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/gpt2-codegolf"
+    },
+    {
+      "index": 35,
+      "task_name": "headless-terminal",
+      "harbor_task": "terminal-bench/headless-terminal",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/headless-terminal"
+    },
+    {
+      "index": 36,
+      "task_name": "hf-model-inference",
+      "harbor_task": "terminal-bench/hf-model-inference",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/hf-model-inference"
+    },
+    {
+      "index": 37,
+      "task_name": "install-windows-3-11",
+      "harbor_task": "terminal-bench/install-windows-3-11",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/install-windows-3-11"
+    },
+    {
+      "index": 38,
+      "task_name": "kv-store-grpc",
+      "harbor_task": "terminal-bench/kv-store-grpc",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/kv-store-grpc"
+    },
+    {
+      "index": 39,
+      "task_name": "large-scale-text-editing",
+      "harbor_task": "terminal-bench/large-scale-text-editing",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/large-scale-text-editing"
+    },
+    {
+      "index": 40,
+      "task_name": "largest-eigenval",
+      "harbor_task": "terminal-bench/largest-eigenval",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/largest-eigenval"
+    },
+    {
+      "index": 41,
+      "task_name": "llm-inference-batching-scheduler",
+      "harbor_task": "terminal-bench/llm-inference-batching-scheduler",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/llm-inference-batching-scheduler"
+    },
+    {
+      "index": 42,
+      "task_name": "log-summary-date-ranges",
+      "harbor_task": "terminal-bench/log-summary-date-ranges",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/log-summary-date-ranges"
+    },
+    {
+      "index": 43,
+      "task_name": "mailman",
+      "harbor_task": "terminal-bench/mailman",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/mailman"
+    },
+    {
+      "index": 44,
+      "task_name": "make-doom-for-mips",
+      "harbor_task": "terminal-bench/make-doom-for-mips",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/make-doom-for-mips"
+    },
+    {
+      "index": 45,
+      "task_name": "make-mips-interpreter",
+      "harbor_task": "terminal-bench/make-mips-interpreter",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/make-mips-interpreter"
+    },
+    {
+      "index": 46,
+      "task_name": "mcmc-sampling-stan",
+      "harbor_task": "terminal-bench/mcmc-sampling-stan",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/mcmc-sampling-stan"
+    },
+    {
+      "index": 47,
+      "task_name": "merge-diff-arc-agi-task",
+      "harbor_task": "terminal-bench/merge-diff-arc-agi-task",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/merge-diff-arc-agi-task"
+    },
+    {
+      "index": 48,
+      "task_name": "model-extraction-relu-logits",
+      "harbor_task": "terminal-bench/model-extraction-relu-logits",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/model-extraction-relu-logits"
+    },
+    {
+      "index": 49,
+      "task_name": "modernize-scientific-stack",
+      "harbor_task": "terminal-bench/modernize-scientific-stack",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/modernize-scientific-stack"
+    },
+    {
+      "index": 50,
+      "task_name": "mteb-leaderboard",
+      "harbor_task": "terminal-bench/mteb-leaderboard",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/mteb-leaderboard"
+    },
+    {
+      "index": 51,
+      "task_name": "mteb-retrieve",
+      "harbor_task": "terminal-bench/mteb-retrieve",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/mteb-retrieve"
+    },
+    {
+      "index": 52,
+      "task_name": "multi-source-data-merger",
+      "harbor_task": "terminal-bench/multi-source-data-merger",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/multi-source-data-merger"
+    },
+    {
+      "index": 53,
+      "task_name": "nginx-request-logging",
+      "harbor_task": "terminal-bench/nginx-request-logging",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/nginx-request-logging"
+    },
+    {
+      "index": 54,
+      "task_name": "openssl-selfsigned-cert",
+      "harbor_task": "terminal-bench/openssl-selfsigned-cert",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/openssl-selfsigned-cert"
+    },
+    {
+      "index": 55,
+      "task_name": "overfull-hbox",
+      "harbor_task": "terminal-bench/overfull-hbox",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/overfull-hbox"
+    },
+    {
+      "index": 56,
+      "task_name": "password-recovery",
+      "harbor_task": "terminal-bench/password-recovery",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/password-recovery"
+    },
+    {
+      "index": 57,
+      "task_name": "path-tracing",
+      "harbor_task": "terminal-bench/path-tracing",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/path-tracing"
+    },
+    {
+      "index": 58,
+      "task_name": "path-tracing-reverse",
+      "harbor_task": "terminal-bench/path-tracing-reverse",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/path-tracing-reverse"
+    },
+    {
+      "index": 59,
+      "task_name": "polyglot-c-py",
+      "harbor_task": "terminal-bench/polyglot-c-py",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/polyglot-c-py"
+    },
+    {
+      "index": 60,
+      "task_name": "polyglot-rust-c",
+      "harbor_task": "terminal-bench/polyglot-rust-c",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/polyglot-rust-c"
+    },
+    {
+      "index": 61,
+      "task_name": "portfolio-optimization",
+      "harbor_task": "terminal-bench/portfolio-optimization",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/portfolio-optimization"
+    },
+    {
+      "index": 62,
+      "task_name": "protein-assembly",
+      "harbor_task": "terminal-bench/protein-assembly",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/protein-assembly"
+    },
+    {
+      "index": 63,
+      "task_name": "prove-plus-comm",
+      "harbor_task": "terminal-bench/prove-plus-comm",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/prove-plus-comm"
+    },
+    {
+      "index": 64,
+      "task_name": "pypi-server",
+      "harbor_task": "terminal-bench/pypi-server",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/pypi-server"
+    },
+    {
+      "index": 65,
+      "task_name": "pytorch-model-cli",
+      "harbor_task": "terminal-bench/pytorch-model-cli",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/pytorch-model-cli"
+    },
+    {
+      "index": 66,
+      "task_name": "pytorch-model-recovery",
+      "harbor_task": "terminal-bench/pytorch-model-recovery",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/pytorch-model-recovery"
+    },
+    {
+      "index": 67,
+      "task_name": "qemu-alpine-ssh",
+      "harbor_task": "terminal-bench/qemu-alpine-ssh",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/qemu-alpine-ssh"
+    },
+    {
+      "index": 68,
+      "task_name": "qemu-startup",
+      "harbor_task": "terminal-bench/qemu-startup",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/qemu-startup"
+    },
+    {
+      "index": 69,
+      "task_name": "query-optimize",
+      "harbor_task": "terminal-bench/query-optimize",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/query-optimize"
+    },
+    {
+      "index": 70,
+      "task_name": "raman-fitting",
+      "harbor_task": "terminal-bench/raman-fitting",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/raman-fitting"
+    },
+    {
+      "index": 71,
+      "task_name": "regex-chess",
+      "harbor_task": "terminal-bench/regex-chess",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/regex-chess"
+    },
+    {
+      "index": 72,
+      "task_name": "regex-log",
+      "harbor_task": "terminal-bench/regex-log",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/regex-log"
+    },
+    {
+      "index": 73,
+      "task_name": "reshard-c4-data",
+      "harbor_task": "terminal-bench/reshard-c4-data",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/reshard-c4-data"
+    },
+    {
+      "index": 74,
+      "task_name": "rstan-to-pystan",
+      "harbor_task": "terminal-bench/rstan-to-pystan",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/rstan-to-pystan"
+    },
+    {
+      "index": 75,
+      "task_name": "sam-cell-seg",
+      "harbor_task": "terminal-bench/sam-cell-seg",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/sam-cell-seg"
+    },
+    {
+      "index": 76,
+      "task_name": "sanitize-git-repo",
+      "harbor_task": "terminal-bench/sanitize-git-repo",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/sanitize-git-repo"
+    },
+    {
+      "index": 77,
+      "task_name": "schemelike-metacircular-eval",
+      "harbor_task": "terminal-bench/schemelike-metacircular-eval",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/schemelike-metacircular-eval"
+    },
+    {
+      "index": 78,
+      "task_name": "sparql-university",
+      "harbor_task": "terminal-bench/sparql-university",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/sparql-university"
+    },
+    {
+      "index": 79,
+      "task_name": "sqlite-db-truncate",
+      "harbor_task": "terminal-bench/sqlite-db-truncate",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/sqlite-db-truncate"
+    },
+    {
+      "index": 80,
+      "task_name": "sqlite-with-gcov",
+      "harbor_task": "terminal-bench/sqlite-with-gcov",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/sqlite-with-gcov"
+    },
+    {
+      "index": 81,
+      "task_name": "torch-pipeline-parallelism",
+      "harbor_task": "terminal-bench/torch-pipeline-parallelism",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/torch-pipeline-parallelism"
+    },
+    {
+      "index": 82,
+      "task_name": "torch-tensor-parallelism",
+      "harbor_task": "terminal-bench/torch-tensor-parallelism",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/torch-tensor-parallelism"
+    },
+    {
+      "index": 83,
+      "task_name": "train-fasttext",
+      "harbor_task": "terminal-bench/train-fasttext",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/train-fasttext"
+    },
+    {
+      "index": 84,
+      "task_name": "tune-mjcf",
+      "harbor_task": "terminal-bench/tune-mjcf",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/tune-mjcf"
+    },
+    {
+      "index": 85,
+      "task_name": "video-processing",
+      "harbor_task": "terminal-bench/video-processing",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/video-processing"
+    },
+    {
+      "index": 86,
+      "task_name": "vulnerable-secret",
+      "harbor_task": "terminal-bench/vulnerable-secret",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/vulnerable-secret"
+    },
+    {
+      "index": 87,
+      "task_name": "winning-avg-corewars",
+      "harbor_task": "terminal-bench/winning-avg-corewars",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/winning-avg-corewars"
+    },
+    {
+      "index": 88,
+      "task_name": "write-compressor",
+      "harbor_task": "terminal-bench/write-compressor",
+      "path": "benchmarks/terminal_bench_2/datasets/full_89/write-compressor"
+    }
+  ]
+}

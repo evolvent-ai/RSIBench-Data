@@ -1,0 +1,15 @@
+{
+  "prompt_tokens": 609851,
+  "completion_tokens": 1241250,
+  "estimated_prefill_usd": 0.21954636,
+  "estimated_sample_usd": 1.1047125,
+  "estimated_total_usd": 1.32425886,
+  "pricing_model": "Qwen/Qwen3.5-35B-A3B-Base",
+  "proxy_url": "https://8000-i83gnl6stjzoc7rn1335m.e2b.app",
+  "harbor_dataset": "benchmarks/swe_bench_pro/datasets/seed23_random_100",
+  "harbor_agent": "mini-swe-agent",
+  "agent_config_profile": "mini_swe_agent",
+  "n_tasks": 100,
+  "n_concurrent": 32,
+  "step_limit": 200
+}

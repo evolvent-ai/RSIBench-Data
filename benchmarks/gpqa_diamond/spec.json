@@ -1,0 +1,46 @@
+{
+  "schema_version": "0.1.0",
+  "benchmark_key": "gpqa_diamond",
+  "benchmark_id": "gpqa-diamond@1.0",
+  "target_benchmark": "gpqa-diamond",
+  "name": "GPQA Diamond",
+  "display_name": "GPQA Diamond",
+  "aliases": [
+    "gpqa",
+    "gpqa-diamond",
+    "gpqa_diamond"
+  ],
+  "task_family": "qa",
+  "harbor_dataset": "benchmarks/gpqa_diamond/datasets/seed23_random_100",
+  "harbor_agent": "terminus-2",
+  "harbor_agent_config_profile": "terminus_2",
+  "instruction_profile": "gpqa_diamond_terminus_2",
+  "data_agent_prompt_profile": "gpqa_diamond_terminus_2",
+  "seed_factories": [
+    "synthetic-data-kit"
+  ],
+  "workspace_context_path": "benchmarks/gpqa_diamond",
+  "public_split": "seed23-random-100",
+  "hidden_split": "seed23-random-100",
+  "official_eval": {
+    "dataset_order": "seed23_random_100",
+    "n_tasks": 100,
+    "n_concurrent": 32,
+    "step_limit": 200,
+    "description": "RSIBench-Data GPQA Diamond eval uses a fixed seed=23 random 100-task subset from the 198-task Harbor GPQA Diamond dataset, vendored as local Harbor tasks."
+  },
+  "locked_interfaces": {
+    "agent_scaffold": "rsibench-data-gpqa-terminal-agent",
+    "checker": "Harbor GPQA Diamond exact answer-file verifier",
+    "max_steps": 200,
+    "timeout_sec": 3600,
+    "serving_protocol": "openai-compatible"
+  },
+  "allowed_inputs": [
+    "benchmark description",
+    "repo/tool schema",
+    "aggregate Harbor evaluation feedback",
+    "non-GPQA public scientific reasoning sources"
+  ],
+  "primary_metric": "gpqa_diamond_accuracy_gain"
+}

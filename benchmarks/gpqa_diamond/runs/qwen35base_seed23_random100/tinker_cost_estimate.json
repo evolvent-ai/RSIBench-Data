@@ -1,0 +1,15 @@
+{
+  "prompt_tokens": 518242,
+  "completion_tokens": 180992,
+  "estimated_prefill_usd": 0.18656711999999998,
+  "estimated_sample_usd": 0.16108287999999998,
+  "estimated_total_usd": 0.34764999999999996,
+  "pricing_model": "Qwen/Qwen3.5-35B-A3B-Base",
+  "proxy_url": "https://8000-iipd4bysgwz5nq0zjd5js.e2b.app",
+  "harbor_dataset": "benchmarks/gpqa_diamond/datasets/seed23_random_100",
+  "harbor_agent": "terminus-2",
+  "agent_config_profile": "terminus_2",
+  "n_tasks": 100,
+  "n_concurrent": 32,
+  "step_limit": 200
+}

@@ -1,0 +1,710 @@
+{
+  "hf_dataset": "SWE-bench/SWE-bench_Multilingual",
+  "hf_split": "test",
+  "adapter": "harbor-swebench-multilingual-adapter",
+  "seed": 23,
+  "n_tasks": 100,
+  "output_dir": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100",
+  "tasks": [
+    {
+      "index": 0,
+      "instance_id": "valkey-io__valkey-790",
+      "repo": "valkey-io/valkey",
+      "language": "c",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/valkey-io__valkey-790"
+    },
+    {
+      "index": 1,
+      "instance_id": "laravel__framework-53949",
+      "repo": "laravel/framework",
+      "language": "php",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/laravel__framework-53949"
+    },
+    {
+      "index": 2,
+      "instance_id": "uutils__coreutils-6690",
+      "repo": "uutils/coreutils",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/uutils__coreutils-6690"
+    },
+    {
+      "index": 3,
+      "instance_id": "caddyserver__caddy-4943",
+      "repo": "caddyserver/caddy",
+      "language": "go",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/caddyserver__caddy-4943"
+    },
+    {
+      "index": 4,
+      "instance_id": "briannesbitt__carbon-3103",
+      "repo": "briannesbitt/carbon",
+      "language": "php",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/briannesbitt__carbon-3103"
+    },
+    {
+      "index": 5,
+      "instance_id": "nlohmann__json-4237",
+      "repo": "nlohmann/json",
+      "language": "cpp",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/nlohmann__json-4237"
+    },
+    {
+      "index": 6,
+      "instance_id": "burntsushi__ripgrep-2209",
+      "repo": "burntsushi/ripgrep",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/burntsushi__ripgrep-2209"
+    },
+    {
+      "index": 7,
+      "instance_id": "laravel__framework-51890",
+      "repo": "laravel/framework",
+      "language": "php",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/laravel__framework-51890"
+    },
+    {
+      "index": 8,
+      "instance_id": "apache__lucene-13704",
+      "repo": "apache/lucene",
+      "language": "java",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/apache__lucene-13704"
+    },
+    {
+      "index": 9,
+      "instance_id": "caddyserver__caddy-5761",
+      "repo": "caddyserver/caddy",
+      "language": "go",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/caddyserver__caddy-5761"
+    },
+    {
+      "index": 10,
+      "instance_id": "google__gson-1100",
+      "repo": "google/gson",
+      "language": "java",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/google__gson-1100"
+    },
+    {
+      "index": 11,
+      "instance_id": "mrdoob__three.js-26589",
+      "repo": "mrdoob/three.js",
+      "language": "javascript",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/mrdoob__three.js-26589"
+    },
+    {
+      "index": 12,
+      "instance_id": "fmtlib__fmt-3248",
+      "repo": "fmtlib/fmt",
+      "language": "cpp",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/fmtlib__fmt-3248"
+    },
+    {
+      "index": 13,
+      "instance_id": "tokio-rs__tokio-6603",
+      "repo": "tokio-rs/tokio",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/tokio-rs__tokio-6603"
+    },
+    {
+      "index": 14,
+      "instance_id": "php-cs-fixer__php-cs-fixer-7635",
+      "repo": "php-cs-fixer/php-cs-fixer",
+      "language": "php",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/php-cs-fixer__php-cs-fixer-7635"
+    },
+    {
+      "index": 15,
+      "instance_id": "projectlombok__lombok-3326",
+      "repo": "projectlombok/lombok",
+      "language": "java",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/projectlombok__lombok-3326"
+    },
+    {
+      "index": 16,
+      "instance_id": "tokio-rs__axum-1730",
+      "repo": "tokio-rs/axum",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/tokio-rs__axum-1730"
+    },
+    {
+      "index": 17,
+      "instance_id": "jqlang__jq-2658",
+      "repo": "jqlang/jq",
+      "language": "c",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/jqlang__jq-2658"
+    },
+    {
+      "index": 18,
+      "instance_id": "php-cs-fixer__php-cs-fixer-8064",
+      "repo": "php-cs-fixer/php-cs-fixer",
+      "language": "php",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/php-cs-fixer__php-cs-fixer-8064"
+    },
+    {
+      "index": 19,
+      "instance_id": "redis__redis-13338",
+      "repo": "redis/redis",
+      "language": "c",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/redis__redis-13338"
+    },
+    {
+      "index": 20,
+      "instance_id": "jordansissel__fpm-1850",
+      "repo": "jordansissel/fpm",
+      "language": "ruby",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/jordansissel__fpm-1850"
+    },
+    {
+      "index": 21,
+      "instance_id": "uutils__coreutils-6377",
+      "repo": "uutils/coreutils",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/uutils__coreutils-6377"
+    },
+    {
+      "index": 22,
+      "instance_id": "rubocop__rubocop-13705",
+      "repo": "rubocop/rubocop",
+      "language": "ruby",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/rubocop__rubocop-13705"
+    },
+    {
+      "index": 23,
+      "instance_id": "vuejs__core-11870",
+      "repo": "vuejs/core",
+      "language": "javascript",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/vuejs__core-11870"
+    },
+    {
+      "index": 24,
+      "instance_id": "projectlombok__lombok-2792",
+      "repo": "projectlombok/lombok",
+      "language": "java",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/projectlombok__lombok-2792"
+    },
+    {
+      "index": 25,
+      "instance_id": "tokio-rs__tokio-4898",
+      "repo": "tokio-rs/tokio",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/tokio-rs__tokio-4898"
+    },
+    {
+      "index": 26,
+      "instance_id": "projectlombok__lombok-3052",
+      "repo": "projectlombok/lombok",
+      "language": "java",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/projectlombok__lombok-3052"
+    },
+    {
+      "index": 27,
+      "instance_id": "vuejs__core-11739",
+      "repo": "vuejs/core",
+      "language": "javascript",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/vuejs__core-11739"
+    },
+    {
+      "index": 28,
+      "instance_id": "rubocop__rubocop-13668",
+      "repo": "rubocop/rubocop",
+      "language": "ruby",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/rubocop__rubocop-13668"
+    },
+    {
+      "index": 29,
+      "instance_id": "astral-sh__ruff-15543",
+      "repo": "astral-sh/ruff",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/astral-sh__ruff-15543"
+    },
+    {
+      "index": 30,
+      "instance_id": "prometheus__prometheus-9248",
+      "repo": "prometheus/prometheus",
+      "language": "go",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/prometheus__prometheus-9248"
+    },
+    {
+      "index": 31,
+      "instance_id": "phpoffice__phpspreadsheet-3463",
+      "repo": "phpoffice/phpspreadsheet",
+      "language": "php",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/phpoffice__phpspreadsheet-3463"
+    },
+    {
+      "index": 32,
+      "instance_id": "redis__redis-11279",
+      "repo": "redis/redis",
+      "language": "c",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/redis__redis-11279"
+    },
+    {
+      "index": 33,
+      "instance_id": "gin-gonic__gin-3820",
+      "repo": "gin-gonic/gin",
+      "language": "go",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/gin-gonic__gin-3820"
+    },
+    {
+      "index": 34,
+      "instance_id": "fluent__fluentd-3328",
+      "repo": "fluent/fluentd",
+      "language": "ruby",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/fluent__fluentd-3328"
+    },
+    {
+      "index": 35,
+      "instance_id": "apache__lucene-13170",
+      "repo": "apache/lucene",
+      "language": "java",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/apache__lucene-13170"
+    },
+    {
+      "index": 36,
+      "instance_id": "fmtlib__fmt-3729",
+      "repo": "fmtlib/fmt",
+      "language": "cpp",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/fmtlib__fmt-3729"
+    },
+    {
+      "index": 37,
+      "instance_id": "tokio-rs__axum-1934",
+      "repo": "tokio-rs/axum",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/tokio-rs__axum-1934"
+    },
+    {
+      "index": 38,
+      "instance_id": "sharkdp__bat-2393",
+      "repo": "sharkdp/bat",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/sharkdp__bat-2393"
+    },
+    {
+      "index": 39,
+      "instance_id": "fmtlib__fmt-2310",
+      "repo": "fmtlib/fmt",
+      "language": "cpp",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/fmtlib__fmt-2310"
+    },
+    {
+      "index": 40,
+      "instance_id": "apache__lucene-12022",
+      "repo": "apache/lucene",
+      "language": "java",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/apache__lucene-12022"
+    },
+    {
+      "index": 41,
+      "instance_id": "jordansissel__fpm-1829",
+      "repo": "jordansissel/fpm",
+      "language": "ruby",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/jordansissel__fpm-1829"
+    },
+    {
+      "index": 42,
+      "instance_id": "briannesbitt__carbon-3041",
+      "repo": "briannesbitt/carbon",
+      "language": "php",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/briannesbitt__carbon-3041"
+    },
+    {
+      "index": 43,
+      "instance_id": "redis__redis-10068",
+      "repo": "redis/redis",
+      "language": "c",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/redis__redis-10068"
+    },
+    {
+      "index": 44,
+      "instance_id": "google__gson-1014",
+      "repo": "google/gson",
+      "language": "java",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/google__gson-1014"
+    },
+    {
+      "index": 45,
+      "instance_id": "prometheus__prometheus-10720",
+      "repo": "prometheus/prometheus",
+      "language": "go",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/prometheus__prometheus-10720"
+    },
+    {
+      "index": 46,
+      "instance_id": "projectlombok__lombok-3674",
+      "repo": "projectlombok/lombok",
+      "language": "java",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/projectlombok__lombok-3674"
+    },
+    {
+      "index": 47,
+      "instance_id": "preactjs__preact-3010",
+      "repo": "preactjs/preact",
+      "language": "javascript",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/preactjs__preact-3010"
+    },
+    {
+      "index": 48,
+      "instance_id": "preactjs__preact-2757",
+      "repo": "preactjs/preact",
+      "language": "javascript",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/preactjs__preact-2757"
+    },
+    {
+      "index": 49,
+      "instance_id": "uutils__coreutils-6575",
+      "repo": "uutils/coreutils",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/uutils__coreutils-6575"
+    },
+    {
+      "index": 50,
+      "instance_id": "axios__axios-4731",
+      "repo": "axios/axios",
+      "language": "javascript",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/axios__axios-4731"
+    },
+    {
+      "index": 51,
+      "instance_id": "uutils__coreutils-6731",
+      "repo": "uutils/coreutils",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/uutils__coreutils-6731"
+    },
+    {
+      "index": 52,
+      "instance_id": "fastlane__fastlane-21857",
+      "repo": "fastlane/fastlane",
+      "language": "ruby",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/fastlane__fastlane-21857"
+    },
+    {
+      "index": 53,
+      "instance_id": "phpoffice__phpspreadsheet-3570",
+      "repo": "phpoffice/phpspreadsheet",
+      "language": "php",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/phpoffice__phpspreadsheet-3570"
+    },
+    {
+      "index": 54,
+      "instance_id": "astral-sh__ruff-15309",
+      "repo": "astral-sh/ruff",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/astral-sh__ruff-15309"
+    },
+    {
+      "index": 55,
+      "instance_id": "vuejs__core-11589",
+      "repo": "vuejs/core",
+      "language": "javascript",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/vuejs__core-11589"
+    },
+    {
+      "index": 56,
+      "instance_id": "phpoffice__phpspreadsheet-4186",
+      "repo": "phpoffice/phpspreadsheet",
+      "language": "php",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/phpoffice__phpspreadsheet-4186"
+    },
+    {
+      "index": 57,
+      "instance_id": "briannesbitt__carbon-3073",
+      "repo": "briannesbitt/carbon",
+      "language": "php",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/briannesbitt__carbon-3073"
+    },
+    {
+      "index": 58,
+      "instance_id": "babel__babel-13928",
+      "repo": "babel/babel",
+      "language": "javascript",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/babel__babel-13928"
+    },
+    {
+      "index": 59,
+      "instance_id": "sharkdp__bat-2650",
+      "repo": "sharkdp/bat",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/sharkdp__bat-2650"
+    },
+    {
+      "index": 60,
+      "instance_id": "nushell__nushell-12901",
+      "repo": "nushell/nushell",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/nushell__nushell-12901"
+    },
+    {
+      "index": 61,
+      "instance_id": "vuejs__core-11915",
+      "repo": "vuejs/core",
+      "language": "javascript",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/vuejs__core-11915"
+    },
+    {
+      "index": 62,
+      "instance_id": "facebook__docusaurus-8927",
+      "repo": "facebook/docusaurus",
+      "language": "javascript",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/facebook__docusaurus-8927"
+    },
+    {
+      "index": 63,
+      "instance_id": "laravel__framework-52866",
+      "repo": "laravel/framework",
+      "language": "php",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/laravel__framework-52866"
+    },
+    {
+      "index": 64,
+      "instance_id": "projectlombok__lombok-3697",
+      "repo": "projectlombok/lombok",
+      "language": "java",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/projectlombok__lombok-3697"
+    },
+    {
+      "index": 65,
+      "instance_id": "rubocop__rubocop-13393",
+      "repo": "rubocop/rubocop",
+      "language": "ruby",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/rubocop__rubocop-13393"
+    },
+    {
+      "index": 66,
+      "instance_id": "redis__redis-11734",
+      "repo": "redis/redis",
+      "language": "c",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/redis__redis-11734"
+    },
+    {
+      "index": 67,
+      "instance_id": "redis__redis-12472",
+      "repo": "redis/redis",
+      "language": "c",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/redis__redis-12472"
+    },
+    {
+      "index": 68,
+      "instance_id": "gohugoio__hugo-12579",
+      "repo": "gohugoio/hugo",
+      "language": "go",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/gohugoio__hugo-12579"
+    },
+    {
+      "index": 69,
+      "instance_id": "phpoffice__phpspreadsheet-3940",
+      "repo": "phpoffice/phpspreadsheet",
+      "language": "php",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/phpoffice__phpspreadsheet-3940"
+    },
+    {
+      "index": 70,
+      "instance_id": "fluent__fluentd-3608",
+      "repo": "fluent/fluentd",
+      "language": "ruby",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/fluent__fluentd-3608"
+    },
+    {
+      "index": 71,
+      "instance_id": "facebook__docusaurus-9183",
+      "repo": "facebook/docusaurus",
+      "language": "javascript",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/facebook__docusaurus-9183"
+    },
+    {
+      "index": 72,
+      "instance_id": "fmtlib__fmt-2457",
+      "repo": "fmtlib/fmt",
+      "language": "cpp",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/fmtlib__fmt-2457"
+    },
+    {
+      "index": 73,
+      "instance_id": "tokio-rs__tokio-6752",
+      "repo": "tokio-rs/tokio",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/tokio-rs__tokio-6752"
+    },
+    {
+      "index": 74,
+      "instance_id": "tokio-rs__tokio-4384",
+      "repo": "tokio-rs/tokio",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/tokio-rs__tokio-4384"
+    },
+    {
+      "index": 75,
+      "instance_id": "laravel__framework-52451",
+      "repo": "laravel/framework",
+      "language": "php",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/laravel__framework-52451"
+    },
+    {
+      "index": 76,
+      "instance_id": "axios__axios-5892",
+      "repo": "axios/axios",
+      "language": "javascript",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/axios__axios-5892"
+    },
+    {
+      "index": 77,
+      "instance_id": "gin-gonic__gin-4003",
+      "repo": "gin-gonic/gin",
+      "language": "go",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/gin-gonic__gin-4003"
+    },
+    {
+      "index": 78,
+      "instance_id": "apache__druid-14092",
+      "repo": "apache/druid",
+      "language": "java",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/apache__druid-14092"
+    },
+    {
+      "index": 79,
+      "instance_id": "briannesbitt__carbon-2981",
+      "repo": "briannesbitt/carbon",
+      "language": "php",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/briannesbitt__carbon-2981"
+    },
+    {
+      "index": 80,
+      "instance_id": "fmtlib__fmt-3863",
+      "repo": "fmtlib/fmt",
+      "language": "cpp",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/fmtlib__fmt-3863"
+    },
+    {
+      "index": 81,
+      "instance_id": "rubocop__rubocop-13431",
+      "repo": "rubocop/rubocop",
+      "language": "ruby",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/rubocop__rubocop-13431"
+    },
+    {
+      "index": 82,
+      "instance_id": "sharkdp__bat-2835",
+      "repo": "sharkdp/bat",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/sharkdp__bat-2835"
+    },
+    {
+      "index": 83,
+      "instance_id": "rubocop__rubocop-13687",
+      "repo": "rubocop/rubocop",
+      "language": "ruby",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/rubocop__rubocop-13687"
+    },
+    {
+      "index": 84,
+      "instance_id": "tokio-rs__axum-682",
+      "repo": "tokio-rs/axum",
+      "language": "rust",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/tokio-rs__axum-682"
+    },
+    {
+      "index": 85,
+      "instance_id": "fastlane__fastlane-20975",
+      "repo": "fastlane/fastlane",
+      "language": "ruby",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/fastlane__fastlane-20975"
+    },
+    {
+      "index": 86,
+      "instance_id": "fastlane__fastlane-19765",
+      "repo": "fastlane/fastlane",
+      "language": "ruby",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/fastlane__fastlane-19765"
+    },
+    {
+      "index": 87,
+      "instance_id": "briannesbitt__carbon-2665",
+      "repo": "briannesbitt/carbon",
+      "language": "php",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/briannesbitt__carbon-2665"
+    },
+    {
+      "index": 88,
+      "instance_id": "rubocop__rubocop-13362",
+      "repo": "rubocop/rubocop",
+      "language": "ruby",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/rubocop__rubocop-13362"
+    },
+    {
+      "index": 89,
+      "instance_id": "gohugoio__hugo-12343",
+      "repo": "gohugoio/hugo",
+      "language": "go",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/gohugoio__hugo-12343"
+    },
+    {
+      "index": 90,
+      "instance_id": "projectlombok__lombok-3486",
+      "repo": "projectlombok/lombok",
+      "language": "java",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/projectlombok__lombok-3486"
+    },
+    {
+      "index": 91,
+      "instance_id": "axios__axios-4738",
+      "repo": "axios/axios",
+      "language": "javascript",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/axios__axios-4738"
+    },
+    {
+      "index": 92,
+      "instance_id": "jqlang__jq-2728",
+      "repo": "jqlang/jq",
+      "language": "c",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/jqlang__jq-2728"
+    },
+    {
+      "index": 93,
+      "instance_id": "fmtlib__fmt-3750",
+      "repo": "fmtlib/fmt",
+      "language": "cpp",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/fmtlib__fmt-3750"
+    },
+    {
+      "index": 94,
+      "instance_id": "fmtlib__fmt-3272",
+      "repo": "fmtlib/fmt",
+      "language": "cpp",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/fmtlib__fmt-3272"
+    },
+    {
+      "index": 95,
+      "instance_id": "caddyserver__caddy-5870",
+      "repo": "caddyserver/caddy",
+      "language": "go",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/caddyserver__caddy-5870"
+    },
+    {
+      "index": 96,
+      "instance_id": "phpoffice__phpspreadsheet-3469",
+      "repo": "phpoffice/phpspreadsheet",
+      "language": "php",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/phpoffice__phpspreadsheet-3469"
+    },
+    {
+      "index": 97,
+      "instance_id": "preactjs__preact-2896",
+      "repo": "preactjs/preact",
+      "language": "javascript",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/preactjs__preact-2896"
+    },
+    {
+      "index": 98,
+      "instance_id": "micropython__micropython-15898",
+      "repo": "micropython/micropython",
+      "language": "c",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/micropython__micropython-15898"
+    },
+    {
+      "index": 99,
+      "instance_id": "vuejs__core-11899",
+      "repo": "vuejs/core",
+      "language": "javascript",
+      "path": "/mnt/data/RSIBench-Data/benchmarks/swe_bench_multilingual/datasets/seed23_random_100/vuejs__core-11899"
+    }
+  ]
+}

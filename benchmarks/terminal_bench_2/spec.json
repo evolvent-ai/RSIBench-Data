@@ -1,0 +1,49 @@
+{
+  "schema_version": "0.1.0",
+  "benchmark_key": "terminal_bench_2",
+  "benchmark_id": "terminal-bench-2@2.0",
+  "target_benchmark": "terminal-bench-2",
+  "name": "Terminal-Bench 2.0",
+  "display_name": "Terminal-Bench 2.0",
+  "aliases": [
+    "terminal-bench",
+    "terminal-bench-2",
+    "terminal_bench_2",
+    "tbench",
+    "tbench-2"
+  ],
+  "task_family": "terminal",
+  "harbor_dataset": "terminal-bench/terminal-bench-2",
+  "harbor_agent": "terminus-2",
+  "harbor_agent_config_profile": "terminus_2",
+  "instruction_profile": "terminal_bench_terminus_2",
+  "data_agent_prompt_profile": "terminal_bench_terminus_2",
+  "seed_factories": [
+    "endless-terminals",
+    "tmax"
+  ],
+  "workspace_context_path": "benchmarks/terminal_bench_2",
+  "public_split": "public",
+  "hidden_split": "hidden",
+  "official_eval": {
+    "dataset_order": "harbor_default",
+    "n_tasks": 89,
+    "n_concurrent": 32,
+    "step_limit": 200,
+    "description": "RSIBench-Data Terminal-Bench 2.0 eval uses the Harbor terminal-bench/terminal-bench-2 dataset."
+  },
+  "locked_interfaces": {
+    "agent_scaffold": "rsibench-data-terminal-agent",
+    "checker": "terminal-bench task verifiers",
+    "max_steps": 200,
+    "timeout_sec": 3000,
+    "serving_protocol": "openai-compatible"
+  },
+  "allowed_inputs": [
+    "benchmark description",
+    "repo/tool schema",
+    "public/proxy Harbor evaluation feedback",
+    "non-benchmark public terminal workflow sources"
+  ],
+  "primary_metric": "hidden_resolved_rate_gain"
+}

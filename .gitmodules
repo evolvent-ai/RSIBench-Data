@@ -1,0 +1,18 @@
+[submodule "seed_factories/SWE-smith"]
+	path = seed_factories/SWE-smith
+	url = https://github.com/SWE-bench/SWE-smith.git
+[submodule "seed_factories/SWE-Gym"]
+	path = seed_factories/SWE-Gym
+	url = https://github.com/SWE-Gym/SWE-Gym.git
+[submodule "seed_factories/swe-factory"]
+	path = seed_factories/swe-factory
+	url = https://github.com/deepsoftwareanalytics/swe-factory.git
+[submodule "seed_factories/endless-terminals"]
+	path = seed_factories/endless-terminals
+	url = https://github.com/kanishkg/endless-terminals.git
+[submodule "seed_factories/tmax"]
+	path = seed_factories/tmax
+	url = https://github.com/hamishivi/tmax.git
+[submodule "seed_factories/synthetic-data-kit"]
+	path = seed_factories/synthetic-data-kit
+	url = https://github.com/meta-llama/synthetic-data-kit.git

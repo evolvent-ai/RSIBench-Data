@@ -1,0 +1,710 @@
+{
+  "hf_dataset": "SWE-bench/SWE-bench_Verified",
+  "hf_split": "test",
+  "harbor_dataset": "swe-bench/swe-bench-verified",
+  "seed": 23,
+  "n_tasks": 100,
+  "output_dir": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100",
+  "tasks": [
+    {
+      "index": 0,
+      "instance_id": "django__django-11999",
+      "harbor_task": "swe-bench/django__django-11999",
+      "ref": "sha256:f01f205cdb7376a2579e86491b2c0e219da104dc92ff9159032c373e8a8e1967",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-11999"
+    },
+    {
+      "index": 1,
+      "instance_id": "sympy__sympy-16792",
+      "harbor_task": "swe-bench/sympy__sympy-16792",
+      "ref": "sha256:d01269786761049ced54879e635458daa336f59d0317b25a01eaf337efec661f",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sympy__sympy-16792"
+    },
+    {
+      "index": 2,
+      "instance_id": "sphinx-doc__sphinx-9658",
+      "harbor_task": "swe-bench/sphinx-doc__sphinx-9658",
+      "ref": "sha256:68e90d0dd7e4b73ae99d8a70cbe4d55ca08acf5039f203e21e3cac4070991e32",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sphinx-doc__sphinx-9658"
+    },
+    {
+      "index": 3,
+      "instance_id": "django__django-12304",
+      "harbor_task": "swe-bench/django__django-12304",
+      "ref": "sha256:9dabf4c32cc1f9e81cdef7a2f90e8358db139b7835827d86cf92031dec683004",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-12304"
+    },
+    {
+      "index": 4,
+      "instance_id": "django__django-13297",
+      "harbor_task": "swe-bench/django__django-13297",
+      "ref": "sha256:d40f57f7e67c77a8ed27a156ce511f249d51bcfe2cfb26dd561967a199ab3b7b",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-13297"
+    },
+    {
+      "index": 5,
+      "instance_id": "django__django-15380",
+      "harbor_task": "swe-bench/django__django-15380",
+      "ref": "sha256:93af3ebd772fc68f92a669edbf467126a27f2bd9ee8ceb62ab8dd0a664829753",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-15380"
+    },
+    {
+      "index": 6,
+      "instance_id": "scikit-learn__scikit-learn-26323",
+      "harbor_task": "swe-bench/scikit-learn__scikit-learn-26323",
+      "ref": "sha256:e890db11b5600a0576599838e64566ce966517e7ff8c359553df24dd33c1838a",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/scikit-learn__scikit-learn-26323"
+    },
+    {
+      "index": 7,
+      "instance_id": "django__django-14053",
+      "harbor_task": "swe-bench/django__django-14053",
+      "ref": "sha256:bcb295c527c6686dae3db979b4823099818e1b8ecb98439d323a6bfdbe7f5b2f",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-14053"
+    },
+    {
+      "index": 8,
+      "instance_id": "django__django-16032",
+      "harbor_task": "swe-bench/django__django-16032",
+      "ref": "sha256:fbf2a8f3dc8d8d71a761101f9d7dca1e8fe85dd2447d9390e62fd392631530ae",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-16032"
+    },
+    {
+      "index": 9,
+      "instance_id": "sphinx-doc__sphinx-7889",
+      "harbor_task": "swe-bench/sphinx-doc__sphinx-7889",
+      "ref": "sha256:4337f7c0352ffdf6f506f8973cc304783413b78bf2ce7d60fe9bbf99d0da136b",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sphinx-doc__sphinx-7889"
+    },
+    {
+      "index": 10,
+      "instance_id": "django__django-11179",
+      "harbor_task": "swe-bench/django__django-11179",
+      "ref": "sha256:d7fe3f8ca4af3e8b02039ec60d6ed0063918d804c2f8e023b13df46a317c7a2f",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-11179"
+    },
+    {
+      "index": 11,
+      "instance_id": "sphinx-doc__sphinx-8621",
+      "harbor_task": "swe-bench/sphinx-doc__sphinx-8621",
+      "ref": "sha256:116b72873f53802bcc4c97a3c464fb1a6c2ac35ce511954368df15bb2e3187cc",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sphinx-doc__sphinx-8621"
+    },
+    {
+      "index": 12,
+      "instance_id": "astropy__astropy-13579",
+      "harbor_task": "swe-bench/astropy__astropy-13579",
+      "ref": "sha256:3a6351dccb044201ccf19ab71064f851908f7ec8dc2cbadb03dd55cf93767332",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/astropy__astropy-13579"
+    },
+    {
+      "index": 13,
+      "instance_id": "sphinx-doc__sphinx-10449",
+      "harbor_task": "swe-bench/sphinx-doc__sphinx-10449",
+      "ref": "sha256:0a9cdf8a51693e5ed86f118643a587ba8bf42dca5055520a9ef2523aea286fcc",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sphinx-doc__sphinx-10449"
+    },
+    {
+      "index": 14,
+      "instance_id": "django__django-14539",
+      "harbor_task": "swe-bench/django__django-14539",
+      "ref": "sha256:41997acb219b52a5df7895500f32dac02b88b1e753daa97e426f483e3d90de1e",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-14539"
+    },
+    {
+      "index": 15,
+      "instance_id": "django__django-13028",
+      "harbor_task": "swe-bench/django__django-13028",
+      "ref": "sha256:9e4429fbf8e07445e695d1382baa430b9aed408a6ecd768ba459b6c37ea8e296",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-13028"
+    },
+    {
+      "index": 16,
+      "instance_id": "django__django-16950",
+      "harbor_task": "swe-bench/django__django-16950",
+      "ref": "sha256:19d59ef2beed7f19d27853767755098156d3acc252d9180b5e2c34847c704022",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-16950"
+    },
+    {
+      "index": 17,
+      "instance_id": "sympy__sympy-16886",
+      "harbor_task": "swe-bench/sympy__sympy-16886",
+      "ref": "sha256:15b612738dbf2fa5b04bca63af1fcec35a1cb82d214d80dfe471885e053e8abe",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sympy__sympy-16886"
+    },
+    {
+      "index": 18,
+      "instance_id": "django__django-11790",
+      "harbor_task": "swe-bench/django__django-11790",
+      "ref": "sha256:5ac5c8cd33c96f32a8c4ecff0750c092bfbc2cef4e856fd437689ca3f1fa833f",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-11790"
+    },
+    {
+      "index": 19,
+      "instance_id": "pylint-dev__pylint-6528",
+      "harbor_task": "swe-bench/pylint-dev__pylint-6528",
+      "ref": "sha256:bff3d69e3cd4cac23d34ff77ae2049c78d9765204e216be26424631ed23cfec4",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/pylint-dev__pylint-6528"
+    },
+    {
+      "index": 20,
+      "instance_id": "sympy__sympy-21379",
+      "harbor_task": "swe-bench/sympy__sympy-21379",
+      "ref": "sha256:778d64519455b695ec968da7dd6c14ab968e4fc998dfdda06ea6348d8784bf9f",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sympy__sympy-21379"
+    },
+    {
+      "index": 21,
+      "instance_id": "django__django-16100",
+      "harbor_task": "swe-bench/django__django-16100",
+      "ref": "sha256:beb864b0182f1f5ce53c6ff2762c2bd6c4aef6ff048fc0c777b58403972e972e",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-16100"
+    },
+    {
+      "index": 22,
+      "instance_id": "pydata__xarray-6744",
+      "harbor_task": "swe-bench/pydata__xarray-6744",
+      "ref": "sha256:39914d5087838e9c74806e714f21408b89e6b95aaf71f072bb2a84a7ca907e4c",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/pydata__xarray-6744"
+    },
+    {
+      "index": 23,
+      "instance_id": "django__django-12262",
+      "harbor_task": "swe-bench/django__django-12262",
+      "ref": "sha256:a650613f99463aea0fefe97ce9aa497ccd6a2940cbd46294fd89e2da7dcc3d1f",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-12262"
+    },
+    {
+      "index": 24,
+      "instance_id": "sympy__sympy-20438",
+      "harbor_task": "swe-bench/sympy__sympy-20438",
+      "ref": "sha256:fb3e96e43d300c46f1efa2c9a6b5177ca0b18e8d8f2b64a73cb7f5fdb985632f",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sympy__sympy-20438"
+    },
+    {
+      "index": 25,
+      "instance_id": "psf__requests-2931",
+      "harbor_task": "swe-bench/psf__requests-2931",
+      "ref": "sha256:6fbd22672122c6c37e732424f5d11d572263053c673079be9f0295f46857b8b2",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/psf__requests-2931"
+    },
+    {
+      "index": 26,
+      "instance_id": "django__django-16527",
+      "harbor_task": "swe-bench/django__django-16527",
+      "ref": "sha256:c5a7b7ace93460d40c7b4429dac1e344f41c00f37f483ad711371d7a4d357b54",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-16527"
+    },
+    {
+      "index": 27,
+      "instance_id": "matplotlib__matplotlib-23476",
+      "harbor_task": "swe-bench/matplotlib__matplotlib-23476",
+      "ref": "sha256:be98b68e30f2737176c8c4802f7065f771c878a655d951ffa74a667bf87e483a",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/matplotlib__matplotlib-23476"
+    },
+    {
+      "index": 28,
+      "instance_id": "django__django-11265",
+      "harbor_task": "swe-bench/django__django-11265",
+      "ref": "sha256:65d414ba77c5f984c4fe4d4b8cc680a8982cc96e6e67598c8af61beed03384da",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-11265"
+    },
+    {
+      "index": 29,
+      "instance_id": "django__django-14034",
+      "harbor_task": "swe-bench/django__django-14034",
+      "ref": "sha256:04aa9d27ae5587f7011e82c144dba06f206250501730c3b7f5235a01cc5679a3",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-14034"
+    },
+    {
+      "index": 30,
+      "instance_id": "sympy__sympy-15809",
+      "harbor_task": "swe-bench/sympy__sympy-15809",
+      "ref": "sha256:14a5cac8ff76197e12c622135313ac72665ee7e633abfbbe329860f94e62a694",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sympy__sympy-15809"
+    },
+    {
+      "index": 31,
+      "instance_id": "pylint-dev__pylint-8898",
+      "harbor_task": "swe-bench/pylint-dev__pylint-8898",
+      "ref": "sha256:a866bcb5fb09675cecf6a8dc7511553a6849cdb4924a9e82ea9b4363b2e103a7",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/pylint-dev__pylint-8898"
+    },
+    {
+      "index": 32,
+      "instance_id": "matplotlib__matplotlib-20859",
+      "harbor_task": "swe-bench/matplotlib__matplotlib-20859",
+      "ref": "sha256:032e242985b5a7b0a029cfbf48ae55b1cea7d5f4d647f19b3b4214cb60390829",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/matplotlib__matplotlib-20859"
+    },
+    {
+      "index": 33,
+      "instance_id": "django__django-10914",
+      "harbor_task": "swe-bench/django__django-10914",
+      "ref": "sha256:1933e1bf7cf16c22e2294ffb307b4591a510520f6cb1193321e4e21e7d6b7ed6",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-10914"
+    },
+    {
+      "index": 34,
+      "instance_id": "django__django-16642",
+      "harbor_task": "swe-bench/django__django-16642",
+      "ref": "sha256:9c3574dd962119c7d4a2d374dfbfc2c818a7679e57470faf771ffd8f4216bc15",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-16642"
+    },
+    {
+      "index": 35,
+      "instance_id": "django__django-15987",
+      "harbor_task": "swe-bench/django__django-15987",
+      "ref": "sha256:49eaf4a1e7f85dc840740a13ee5a3594e046866ea32008a96e79816a2ded30cb",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-15987"
+    },
+    {
+      "index": 36,
+      "instance_id": "sympy__sympy-18763",
+      "harbor_task": "swe-bench/sympy__sympy-18763",
+      "ref": "sha256:3bcb393926fc2c8147b85eb8fcdba65d0633e1e230679edf57b03ecf22e12414",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sympy__sympy-18763"
+    },
+    {
+      "index": 37,
+      "instance_id": "django__django-14855",
+      "harbor_task": "swe-bench/django__django-14855",
+      "ref": "sha256:bab173068b6b4d060ec80007466b20747dc1254a0adc41b00c07f50ad6a7eb6a",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-14855"
+    },
+    {
+      "index": 38,
+      "instance_id": "sympy__sympy-13877",
+      "harbor_task": "swe-bench/sympy__sympy-13877",
+      "ref": "sha256:ac5bca3ef1c356d7cdf378a3d4c23e5ada744820a15d4438ccd55d7a496b5872",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sympy__sympy-13877"
+    },
+    {
+      "index": 39,
+      "instance_id": "django__django-11333",
+      "harbor_task": "swe-bench/django__django-11333",
+      "ref": "sha256:b1b461a01463a5f8dad80f1b4f37f2965aa93ded43681eb92daf39328084bd74",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-11333"
+    },
+    {
+      "index": 40,
+      "instance_id": "sphinx-doc__sphinx-7590",
+      "harbor_task": "swe-bench/sphinx-doc__sphinx-7590",
+      "ref": "sha256:9270631c958a8ddc8fa7dcfe130081010783530558e2b688f0594c507c89e483",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sphinx-doc__sphinx-7590"
+    },
+    {
+      "index": 41,
+      "instance_id": "django__django-14007",
+      "harbor_task": "swe-bench/django__django-14007",
+      "ref": "sha256:50c967fefac5dbd6c14d49847323493978a88dff51450fdeffa2584864f57320",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-14007"
+    },
+    {
+      "index": 42,
+      "instance_id": "django__django-14999",
+      "harbor_task": "swe-bench/django__django-14999",
+      "ref": "sha256:d79dd986d453dc1f9bfeb01adc5bc6519f01b8254d89a38b6d8bde57efdda4c7",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-14999"
+    },
+    {
+      "index": 43,
+      "instance_id": "pallets__flask-5014",
+      "harbor_task": "swe-bench/pallets__flask-5014",
+      "ref": "sha256:ec1cbb94086b650e100135585abf431332c601fd9a2fde86ad63aca305940c3c",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/pallets__flask-5014"
+    },
+    {
+      "index": 44,
+      "instance_id": "sphinx-doc__sphinx-7757",
+      "harbor_task": "swe-bench/sphinx-doc__sphinx-7757",
+      "ref": "sha256:6481f1e4783c71c0a39f61e1a23d73358460e6a8188e65fc28b54663c75d99ce",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sphinx-doc__sphinx-7757"
+    },
+    {
+      "index": 45,
+      "instance_id": "pydata__xarray-4629",
+      "harbor_task": "swe-bench/pydata__xarray-4629",
+      "ref": "sha256:4ddc6b009e99857457ce2c76fd3ca11a456403f5d516cde96e21d824034b4505",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/pydata__xarray-4629"
+    },
+    {
+      "index": 46,
+      "instance_id": "matplotlib__matplotlib-26466",
+      "harbor_task": "swe-bench/matplotlib__matplotlib-26466",
+      "ref": "sha256:8303551bc2a3c9a6f4ae6e7eb33f891faaaa8358939c0bc0a054a203e7b90411",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/matplotlib__matplotlib-26466"
+    },
+    {
+      "index": 47,
+      "instance_id": "django__django-16631",
+      "harbor_task": "swe-bench/django__django-16631",
+      "ref": "sha256:ddbddd69769fc9444b708867218271df39763c97f4fb7e4b142e7ba1017f4418",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-16631"
+    },
+    {
+      "index": 48,
+      "instance_id": "scikit-learn__scikit-learn-25232",
+      "harbor_task": "swe-bench/scikit-learn__scikit-learn-25232",
+      "ref": "sha256:477c3b2f38a706be5d89eb15a598b36e88f5bdb964035bbb353dd3e621b14041",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/scikit-learn__scikit-learn-25232"
+    },
+    {
+      "index": 49,
+      "instance_id": "pytest-dev__pytest-5262",
+      "harbor_task": "swe-bench/pytest-dev__pytest-5262",
+      "ref": "sha256:898606b377d073749fadc66446ca8dec62b1a1ef1e29a06a360194b12d32cdf4",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/pytest-dev__pytest-5262"
+    },
+    {
+      "index": 50,
+      "instance_id": "sympy__sympy-19783",
+      "harbor_task": "swe-bench/sympy__sympy-19783",
+      "ref": "sha256:c4551c134fd3f92c3ef45742579b5129c78215809c94f4d0e31c3ae5367ebec3",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sympy__sympy-19783"
+    },
+    {
+      "index": 51,
+      "instance_id": "sphinx-doc__sphinx-11445",
+      "harbor_task": "swe-bench/sphinx-doc__sphinx-11445",
+      "ref": "sha256:c9c813af8098edbb6a1bbeebf83bad0dcfdc2a545e61a88084f41d014b4e8fcd",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sphinx-doc__sphinx-11445"
+    },
+    {
+      "index": 52,
+      "instance_id": "sphinx-doc__sphinx-10323",
+      "harbor_task": "swe-bench/sphinx-doc__sphinx-10323",
+      "ref": "sha256:ddb66ead2b401575950fa7319528b8ac3409ab49ed3295dbe350cc28d7031e6a",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sphinx-doc__sphinx-10323"
+    },
+    {
+      "index": 53,
+      "instance_id": "astropy__astropy-13236",
+      "harbor_task": "swe-bench/astropy__astropy-13236",
+      "ref": "sha256:6a9a1725e274dbe315d2f6fdc9d8fec60a9107b82f730816607a8b8a659fd649",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/astropy__astropy-13236"
+    },
+    {
+      "index": 54,
+      "instance_id": "pytest-dev__pytest-6197",
+      "harbor_task": "swe-bench/pytest-dev__pytest-6197",
+      "ref": "sha256:3d4b5322eb09ce4f68e92ca01056507a5880fe0d4714598999b436da5a8c0b60",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/pytest-dev__pytest-6197"
+    },
+    {
+      "index": 55,
+      "instance_id": "pytest-dev__pytest-7982",
+      "harbor_task": "swe-bench/pytest-dev__pytest-7982",
+      "ref": "sha256:f3fd7a6bbb8185e3078458975857a6474120829ad4441ccbeeb3d11e59f2fa7a",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/pytest-dev__pytest-7982"
+    },
+    {
+      "index": 56,
+      "instance_id": "django__django-14122",
+      "harbor_task": "swe-bench/django__django-14122",
+      "ref": "sha256:00f6d6841e97f07be1b72ffa464fc729e23c155a3793dc6b8d0045ab1b8e2c2f",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-14122"
+    },
+    {
+      "index": 57,
+      "instance_id": "django__django-15569",
+      "harbor_task": "swe-bench/django__django-15569",
+      "ref": "sha256:c60df589320f2ead4f47af9717bb9f9acfece1610871f1968e14a5482c0a92ae",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-15569"
+    },
+    {
+      "index": 58,
+      "instance_id": "django__django-14580",
+      "harbor_task": "swe-bench/django__django-14580",
+      "ref": "sha256:e98d111b057eaf9cded87e57240f3665b47f74b912e696a7d583b7394614dcfb",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-14580"
+    },
+    {
+      "index": 59,
+      "instance_id": "pydata__xarray-4687",
+      "harbor_task": "swe-bench/pydata__xarray-4687",
+      "ref": "sha256:be6b53c5a55c3caf50154e4942b3030eabecfaafe53b1c97af45f761883b9427",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/pydata__xarray-4687"
+    },
+    {
+      "index": 60,
+      "instance_id": "pylint-dev__pylint-7080",
+      "harbor_task": "swe-bench/pylint-dev__pylint-7080",
+      "ref": "sha256:b8ff68533a0a764863901e1486f82843cd16d34e3855564c35f6068edd5b2448",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/pylint-dev__pylint-7080"
+    },
+    {
+      "index": 61,
+      "instance_id": "django__django-11149",
+      "harbor_task": "swe-bench/django__django-11149",
+      "ref": "sha256:e4b8a6c2d44b66d07ea007f363f7eac029916e297f57455def591dd7f86b72ad",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-11149"
+    },
+    {
+      "index": 62,
+      "instance_id": "matplotlib__matplotlib-14623",
+      "harbor_task": "swe-bench/matplotlib__matplotlib-14623",
+      "ref": "sha256:97fcd85294cffa89e2a411a4860c2e540c76402b82812d2771c04c4967fafb0d",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/matplotlib__matplotlib-14623"
+    },
+    {
+      "index": 63,
+      "instance_id": "django__django-15375",
+      "harbor_task": "swe-bench/django__django-15375",
+      "ref": "sha256:431e1bdcd6d148809a22a137658cd28c9580d506429438630cb2dbb52b0c270a",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-15375"
+    },
+    {
+      "index": 64,
+      "instance_id": "sympy__sympy-14711",
+      "harbor_task": "swe-bench/sympy__sympy-14711",
+      "ref": "sha256:192069267af586af6dae07f79f44022c8e6479843110e63f1ffeb5461a3520e8",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sympy__sympy-14711"
+    },
+    {
+      "index": 65,
+      "instance_id": "astropy__astropy-14539",
+      "harbor_task": "swe-bench/astropy__astropy-14539",
+      "ref": "sha256:56c46292a610dbe2dfd2b2415ba016ad15a3711742ec11dba628ebec83edb21f",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/astropy__astropy-14539"
+    },
+    {
+      "index": 66,
+      "instance_id": "sphinx-doc__sphinx-9591",
+      "harbor_task": "swe-bench/sphinx-doc__sphinx-9591",
+      "ref": "sha256:c449917ddc4d19f66e5ddd9007854b6f8130b0b3afd130a244b44d776e41700e",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sphinx-doc__sphinx-9591"
+    },
+    {
+      "index": 67,
+      "instance_id": "sphinx-doc__sphinx-7454",
+      "harbor_task": "swe-bench/sphinx-doc__sphinx-7454",
+      "ref": "sha256:55f285a29c173d85088d721d9e97002cf9b37831ebe385ff63826a46b76450f7",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sphinx-doc__sphinx-7454"
+    },
+    {
+      "index": 68,
+      "instance_id": "django__django-12406",
+      "harbor_task": "swe-bench/django__django-12406",
+      "ref": "sha256:69bc7b697d9e6a7441dd5be157c1de472feff791ead7d22efc4d7664986be13e",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-12406"
+    },
+    {
+      "index": 69,
+      "instance_id": "sympy__sympy-24066",
+      "harbor_task": "swe-bench/sympy__sympy-24066",
+      "ref": "sha256:03a140161f107997bb5c442b093fb689703392510f440413c9c30193bff02df1",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sympy__sympy-24066"
+    },
+    {
+      "index": 70,
+      "instance_id": "sphinx-doc__sphinx-10614",
+      "harbor_task": "swe-bench/sphinx-doc__sphinx-10614",
+      "ref": "sha256:714506a0354ba6ca9f36e058c634912cbd34800c582990508ac2c41ec4e68e62",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sphinx-doc__sphinx-10614"
+    },
+    {
+      "index": 71,
+      "instance_id": "django__django-16899",
+      "harbor_task": "swe-bench/django__django-16899",
+      "ref": "sha256:e2e0d2d1986e5cde734fa3653ba3dcd600539d8af99713941c8e39dda9891aea",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-16899"
+    },
+    {
+      "index": 72,
+      "instance_id": "django__django-10999",
+      "harbor_task": "swe-bench/django__django-10999",
+      "ref": "sha256:381bb3478206f46ab6d3d8985b0d5ea95201995a1b53918d85e7a8329dd90219",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-10999"
+    },
+    {
+      "index": 73,
+      "instance_id": "mwaskom__seaborn-3069",
+      "harbor_task": "swe-bench/mwaskom__seaborn-3069",
+      "ref": "sha256:866e82c22b999b2758decdd49bd0fe903aaed14efeee77ffcdd1fdfbedf6c7c4",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/mwaskom__seaborn-3069"
+    },
+    {
+      "index": 74,
+      "instance_id": "django__django-14752",
+      "harbor_task": "swe-bench/django__django-14752",
+      "ref": "sha256:0e23722e5172bca4b9e08264530b940ce7ff7d8e3870297aa0406af767b675bb",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-14752"
+    },
+    {
+      "index": 75,
+      "instance_id": "django__django-15930",
+      "harbor_task": "swe-bench/django__django-15930",
+      "ref": "sha256:1005afc5d51336918e8017e44b3de70318ef2d9734867543ca388fe0b57d9f26",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-15930"
+    },
+    {
+      "index": 76,
+      "instance_id": "sympy__sympy-12419",
+      "harbor_task": "swe-bench/sympy__sympy-12419",
+      "ref": "sha256:d0bc69e48eade62a0d0ef4e999ecbf7ea42335f2e4dbcbb45cc0a374da9a1a3c",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sympy__sympy-12419"
+    },
+    {
+      "index": 77,
+      "instance_id": "django__django-15280",
+      "harbor_task": "swe-bench/django__django-15280",
+      "ref": "sha256:73b72bf37c98e9d5634624e8a527729e3e0b9fcce62484f98d5a002d32754a11",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-15280"
+    },
+    {
+      "index": 78,
+      "instance_id": "matplotlib__matplotlib-25311",
+      "harbor_task": "swe-bench/matplotlib__matplotlib-25311",
+      "ref": "sha256:a8328a1b3afeb489b53657afb89d1027f6d96aeb26a2c458a5bebb62760996cc",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/matplotlib__matplotlib-25311"
+    },
+    {
+      "index": 79,
+      "instance_id": "scikit-learn__scikit-learn-12682",
+      "harbor_task": "swe-bench/scikit-learn__scikit-learn-12682",
+      "ref": "sha256:ce776faa8397ee00940e3241f70d5ae80e46e94b5fc931700704a9c8a759b7e1",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/scikit-learn__scikit-learn-12682"
+    },
+    {
+      "index": 80,
+      "instance_id": "sympy__sympy-20154",
+      "harbor_task": "swe-bench/sympy__sympy-20154",
+      "ref": "sha256:253708a90f75178326336ef5712278262600b884d53526de2c32e92741aca47c",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sympy__sympy-20154"
+    },
+    {
+      "index": 81,
+      "instance_id": "pytest-dev__pytest-7205",
+      "harbor_task": "swe-bench/pytest-dev__pytest-7205",
+      "ref": "sha256:bb47a53b50f83780cb4d9bf622f8aa27007867af0ef0c7309756ec4e7421f285",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/pytest-dev__pytest-7205"
+    },
+    {
+      "index": 82,
+      "instance_id": "django__django-12713",
+      "harbor_task": "swe-bench/django__django-12713",
+      "ref": "sha256:8031bd6560bc2367b19300ab74b5d0af70a36512c0015f5558ae5d1bddc67e7e",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-12713"
+    },
+    {
+      "index": 83,
+      "instance_id": "pytest-dev__pytest-7236",
+      "harbor_task": "swe-bench/pytest-dev__pytest-7236",
+      "ref": "sha256:9e5c26c53d959d695889ffca57f2e95a8eec9118a0e3a42eca54e46fe101ad8a",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/pytest-dev__pytest-7236"
+    },
+    {
+      "index": 84,
+      "instance_id": "django__django-15731",
+      "harbor_task": "swe-bench/django__django-15731",
+      "ref": "sha256:7f9b8ea2e13220d1442a37a27dd3e265fab4581fe6b7a85ba3d9c320357567c2",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-15731"
+    },
+    {
+      "index": 85,
+      "instance_id": "django__django-11749",
+      "harbor_task": "swe-bench/django__django-11749",
+      "ref": "sha256:a423954130d14ddb0ec48647a97a97eaa811c37e5b32200ad0f13a9845e2684b",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-11749"
+    },
+    {
+      "index": 86,
+      "instance_id": "pydata__xarray-4966",
+      "harbor_task": "swe-bench/pydata__xarray-4966",
+      "ref": "sha256:a7363c7d624bee0af63de0a42a837622d4c670f553c81203f8a2f70b0b92ebe8",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/pydata__xarray-4966"
+    },
+    {
+      "index": 87,
+      "instance_id": "django__django-14434",
+      "harbor_task": "swe-bench/django__django-14434",
+      "ref": "sha256:7135c4efd39477db7deda1a4cd59397c7ba956bd5219da0d9a3cdd708c0a0552",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-14434"
+    },
+    {
+      "index": 88,
+      "instance_id": "django__django-15863",
+      "harbor_task": "swe-bench/django__django-15863",
+      "ref": "sha256:2868f9f0390e95291632ba9e82771ab8999c754e72e6f6244fbb80b178afc9bd",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-15863"
+    },
+    {
+      "index": 89,
+      "instance_id": "django__django-10554",
+      "harbor_task": "swe-bench/django__django-10554",
+      "ref": "sha256:b2dcb6cf86f7f47ef67efe2ecf2c76aae93aaa35512735bc040da895a6832bf9",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-10554"
+    },
+    {
+      "index": 90,
+      "instance_id": "django__django-16255",
+      "harbor_task": "swe-bench/django__django-16255",
+      "ref": "sha256:8f3456d9b695b50a65cd1bc35f2bdabcdc5670a652b35f41932b05197fa200ec",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-16255"
+    },
+    {
+      "index": 91,
+      "instance_id": "sympy__sympy-13974",
+      "harbor_task": "swe-bench/sympy__sympy-13974",
+      "ref": "sha256:de71bedc26eb51c36d1e27cb2cd2e253f2149579daadf71572cca9cf60afa39f",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sympy__sympy-13974"
+    },
+    {
+      "index": 92,
+      "instance_id": "django__django-12741",
+      "harbor_task": "swe-bench/django__django-12741",
+      "ref": "sha256:293299a5d17279e63b07920deee1bd211c962a71babf5245f5dc2c478b2eb059",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-12741"
+    },
+    {
+      "index": 93,
+      "instance_id": "psf__requests-1142",
+      "harbor_task": "swe-bench/psf__requests-1142",
+      "ref": "sha256:24359408df5948c741ac080425763ca4e1250b0ad1e7079e5f865e10db491fe4",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/psf__requests-1142"
+    },
+    {
+      "index": 94,
+      "instance_id": "django__django-15814",
+      "harbor_task": "swe-bench/django__django-15814",
+      "ref": "sha256:cd0f27943bda58da75b98dce0d69ebb9d40c48146d22b3a37e61e969d766dc15",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-15814"
+    },
+    {
+      "index": 95,
+      "instance_id": "django__django-15022",
+      "harbor_task": "swe-bench/django__django-15022",
+      "ref": "sha256:297aeb635d5bd8c9e68d3e83b8cbbbd17d6a9e0ab9685bcbacaa1448154c69f5",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-15022"
+    },
+    {
+      "index": 96,
+      "instance_id": "astropy__astropy-8872",
+      "harbor_task": "swe-bench/astropy__astropy-8872",
+      "ref": "sha256:cc617f7b17c8208db0fa9b86ff2e448acc8ecd8d833e4163b23ecad224cea38c",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/astropy__astropy-8872"
+    },
+    {
+      "index": 97,
+      "instance_id": "django__django-15161",
+      "harbor_task": "swe-bench/django__django-15161",
+      "ref": "sha256:de861733ddfe3cdefb70d05fe5394b6d432e07f29cf4b26edd87bd38e75e103d",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/django__django-15161"
+    },
+    {
+      "index": 98,
+      "instance_id": "sympy__sympy-24539",
+      "harbor_task": "swe-bench/sympy__sympy-24539",
+      "ref": "sha256:18964b04490ccd5b305b932d60ba3a3a23af70c4ff1161ba3ae3e9c046fb9aec",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/sympy__sympy-24539"
+    },
+    {
+      "index": 99,
+      "instance_id": "astropy__astropy-13977",
+      "harbor_task": "swe-bench/astropy__astropy-13977",
+      "ref": "sha256:f3067899e6b8d29612cbf29182f8ec145d5e53d86a089095538655a7dc3161af",
+      "path": "/mnt/data/metabot-workspace-codex/RSIBench-Data/benchmarks/swe_bench_verified/datasets/seed23_random_100/astropy__astropy-13977"
+    }
+  ]
+}

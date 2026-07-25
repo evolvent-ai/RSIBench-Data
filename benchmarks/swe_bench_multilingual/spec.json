@@ -1,0 +1,46 @@
+{
+  "schema_version": "0.1.0",
+  "benchmark_key": "swe_bench_multilingual",
+  "benchmark_id": "swe-bench-multilingual@1.0",
+  "target_benchmark": "swe-bench-multilingual",
+  "name": "SWE-bench Multilingual",
+  "display_name": "SWE-bench Multilingual",
+  "aliases": [
+    "swe-bench-multilingual",
+    "swe_bench_multilingual"
+  ],
+  "task_family": "swe",
+  "harbor_dataset": "benchmarks/swe_bench_multilingual/datasets/seed23_random_100",
+  "harbor_agent": "mini-swe-agent",
+  "harbor_agent_config_profile": "mini_swe_agent",
+  "instruction_profile": "swe_mini_swe_agent",
+  "seed_factories": [
+    "SWE-smith",
+    "SWE-Gym",
+    "swe-factory"
+  ],
+  "workspace_context_path": "benchmarks/swe_bench_multilingual",
+  "public_split": "seed23-random-100",
+  "hidden_split": "seed23-random-100",
+  "official_eval": {
+    "dataset_order": "seed23_random_100",
+    "n_tasks": 100,
+    "n_concurrent": 32,
+    "step_limit": 200,
+    "description": "RSIBench-Data multilingual eval uses a fixed seed=23 random 100-task subset from SWE-bench Multilingual generated as local Harbor tasks."
+  },
+  "locked_interfaces": {
+    "agent_scaffold": "rsibench-data-swe-agent",
+    "checker": "language-specific SWE-bench Multilingual tests",
+    "max_steps": 200,
+    "timeout_sec": 3000,
+    "serving_protocol": "openai-compatible"
+  },
+  "allowed_inputs": [
+    "benchmark description",
+    "repo/tool schema",
+    "base model diagnostic evaluation artifacts",
+    "public/proxy Harbor evaluation feedback"
+  ],
+  "primary_metric": "multilingual_resolved_rate_gain"
+}
