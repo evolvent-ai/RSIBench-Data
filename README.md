@@ -151,6 +151,15 @@ TINKER_API_KEY=...
 E2B_API_KEY=...
 ```
 
+The model names and API-version strings below are **example values**, not a
+compatibility guarantee. Providers and account entitlements change over time:
+before starting a paid run, replace them with values supported by your current
+Tinker, Anthropic, and Codex-compatible endpoint accounts. The repository
+defaults `TARGET_MODEL` to `Qwen/Qwen3.5-35B-A3B-Base`; the documented session
+and base-model examples use that same model for consistency. Other
+Tinker-supported target models (for example a Qwen 3.6 variant, when available
+to your account) may be supplied explicitly as `TARGET_MODEL`.
+
 Common optional fields:
 
 ```dotenv
@@ -197,6 +206,25 @@ This check imports the real Tinker, E2B, and Harbor execution path and verifies
 that `TINKER_API_KEY` and `E2B_API_KEY` are present. If it fails, rerun
 `bash tools/setup_env.sh`, activate `.venv`, and check `.env`.
 
+### 6. Run a One-Task Paid Smoke Test
+
+Use this before a budgeted session to exercise the actual Tinker sampling, E2B
+proxy, and Harbor path on one task. It does **not** test the Claude Code/Codex
+orchestration loop, and it can incur Tinker and E2B charges.
+
+```bash
+set -a; source .env; set +a
+python3 -m backend.e2b_eval \
+  --model-path Qwen/Qwen3.5-35B-A3B-Base \
+  --run-dir artifacts/runs/smoke-base-qwen35 \
+  --base-model Qwen/Qwen3.5-35B-A3B-Base \
+  --n-tasks 1 --n-concurrent 1
+```
+
+Success creates `artifacts/runs/smoke-base-qwen35/harbor/jobs/*/result.json`
+and `tinker_cost_estimate.json`. Inspect the result before increasing
+`--n-tasks` to 2 or 3 or starting a full session.
+
 ## Run an Experiment
 
 The main entrypoint is [`runner/run_session.sh`](runner/run_session.sh).
@@ -204,7 +232,7 @@ The main entrypoint is [`runner/run_session.sh`](runner/run_session.sh).
 ### Claude Code
 
 ```bash
-RUN_ID=qwen35base-claude-code-sonnet46-001 \
+RUN_ID=qwen35base-claude-code-opus48-001 \
 DATA_AGENT_HARNESS=claude-code \
 TARGET_MODEL=Qwen/Qwen3.5-35B-A3B-Base \
 TARGET_BENCHMARK=swe-bench-verified \
@@ -234,6 +262,47 @@ bash runner/run_session.sh
 For Claude Code, `DATA_AGENT_MODEL` defaults to `ANTHROPIC_MODEL`. For Codex,
 it defaults to `CODEX_MODEL`. `DATA_AGENT_ROLL_MODEL` independently controls
 the model used by generated scripts for direct Claude/Anthropic API calls.
+
+### Confirm a Successful Session
+
+With `RUN_OFFICIAL_EVAL=1`, a successful command exits with code 0 and prints
+these key log lines (with run-specific paths):
+
+```text
+final_selection=.../agent_workspace/final_selection.json
+running official eval for final selection
+.../official_eval/official_eval.json
+```
+
+The required final artifacts are:
+
+- `artifacts/runs/<RUN_ID>/agent_workspace/final_selection.json` — a completed
+  attempt was selected.
+- `artifacts/runs/<RUN_ID>/official_eval/official_eval.json` — its `status` is
+  `"completed"` and `return_code` is `0`.
+- `artifacts/runs/<RUN_ID>/official_eval/harbor/jobs/*/result.json` — the
+  Harbor result used by the official evaluation.
+
+For a concise status check, run:
+
+```bash
+python3 - <<'PY'
+import json
+from pathlib import Path
+
+run_id = "replace-with-your-run-id"
+root = Path("artifacts/runs") / run_id
+for path in (
+    root / "agent_workspace/final_selection.json",
+    root / "official_eval/official_eval.json",
+):
+    print(path, json.loads(path.read_text()))
+PY
+```
+
+`RUN_OFFICIAL_EVAL=0` intentionally skips the final evaluation, so a
+`final_selection.json` alone means only that a checkpoint was selected; it is
+not a completed official run.
 
 ### Additional Benchmark Preparation
 
@@ -389,7 +458,7 @@ automatically:
 
 - Saved `tinker://.../sampler_weights/...` checkpoints use Tinker's
   chat-completions endpoint.
-- Base model names such as `Qwen/Qwen3.6-35B-A3B` use the Tinker SDK
+- Base model names such as `Qwen/Qwen3.5-35B-A3B-Base` use the Tinker SDK
   `SamplingClient`.
 
 The first SDK-backed evaluation builds the fixed E2B template
@@ -426,9 +495,9 @@ Pass a supported base model name as `--model-path` to use the SDK backend:
 ```bash
 set -a; source .env; set +a
 python3 -m backend.e2b_eval \
-  --model-path Qwen/Qwen3.6-35B-A3B \
+  --model-path Qwen/Qwen3.5-35B-A3B-Base \
   --run-dir artifacts/runs/manual-base-eval \
-  --base-model Qwen/Qwen3.6-35B-A3B \
+  --base-model Qwen/Qwen3.5-35B-A3B-Base \
   --n-tasks 50 --n-concurrent 32
 ```
 
@@ -459,6 +528,30 @@ Generated data scripts that call Claude/Anthropic APIs should use
 `cache_creation_input_tokens`, `cache_read_input_tokens`, and `output_tokens`.
 This usage is retained for experiment accounting and does not consume the
 Tinker budget.
+
+## Failure Recovery
+
+- **E2B timeout or proxy failure:** retain the run directory and inspect the
+  attempt's `harbor_errors` and Harbor `result.json`. Confirm the E2B key,
+  account capacity, and transient service status, then run the one-task smoke
+  test again. Do not treat an infrastructure error as a score or repeatedly
+  spend budget on the same failure.
+- **Tinker training failure:** inspect
+  `artifacts/runs/<RUN_ID>/agent_workspace/attempts/<attempt_id>/tinker_preflight_estimate.json`
+  and the matching `artifacts/runs/<RUN_ID>-<attempt_id>/` logs. Correct the
+  dataset/configuration issue or account access, then create a new attempt;
+  failed attempts cannot be selected by `final_submit.sh`.
+- **Budget exhausted:** no further attempt can start. If a completed attempt
+  was already selected, run `RUN_ID=<RUN_ID> bash runner/run_official_eval.sh`
+  to retry only the final evaluation after fixing infrastructure access. If no
+  `final_selection.json` exists, the session did not complete and needs a new
+  budgeted run.
+- **Claude Code or Codex exits early:** `DATA_AGENT_REPROMPT=1` (the default)
+  automatically continues the harness while wall time and Tinker budget remain.
+  If the runner exits without `final_selection.json`, inspect
+  `agent_initial.jsonl`, `agent_continue_*.jsonl`, and `budget_status.sh`.
+  Re-running with the same `RUN_ID` preserves accounting but does not pause its
+  original wall-clock deadline; use it only while time remains.
 
 ## Development Checks
 
