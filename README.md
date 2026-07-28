@@ -4,13 +4,19 @@
   <strong>Budget-aware synthetic data generation and post-training for long-horizon agent benchmarks.</strong>
 </p>
 
-<p align="center">
-  <a href="http://rsibench.co"><img alt="Website" src="https://img.shields.io/badge/Website-rsibench.co-0f141b"></a>
-  <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white">
-  <img alt="Training: Tinker" src="https://img.shields.io/badge/Training-Tinker-111827">
-  <img alt="Evaluation: Harbor" src="https://img.shields.io/badge/Evaluation-Harbor-0F766E">
-  <img alt="Runtime: E2B" src="https://img.shields.io/badge/Runtime-E2B-F97316">
-</p>
+<div align="center">
+
+[![Website][website-image]][website-url]
+[![Evolvent AI][evolvent-image]][evolvent-url]
+[![X][x-image]][x-url]
+[![LinkedIn][linkedin-image]][linkedin-url]
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Training: Tinker](https://img.shields.io/badge/Training-Tinker-111827)
+![Evaluation: Harbor](https://img.shields.io/badge/Evaluation-Harbor-0F766E)
+![Runtime: E2B](https://img.shields.io/badge/Runtime-E2B-F97316)
+[![License][license-image]][license-url]
+
+</div>
 
 RSIBench-Data evaluates whether a data-generation agent can improve a target
 model by synthesizing benchmark-specific post-training data under a fixed,
@@ -512,3 +518,14 @@ For deeper implementation details, see
 [`docs/tinker_train_eval.md`](docs/tinker_train_eval.md),
 [`docs/tinker_cookbook.md`](docs/tinker_cookbook.md), and the
 [`RSIBench-Data factory skill`](skills/rsibench-data-factory/SKILL.md).
+
+[website-image]: https://img.shields.io/badge/Website-rsibench.co-0f141b
+[website-url]: http://rsibench.co
+[evolvent-image]: https://img.shields.io/badge/Evolvent_AI-evolvent.co-0f141b
+[evolvent-url]: https://evolvent.co
+[x-image]: https://img.shields.io/twitter/follow/Evolvent_AI?style=social
+[x-url]: https://x.com/Evolvent_AI
+[linkedin-image]: https://img.shields.io/badge/LinkedIn-Evolvent_AI-0A66C2?logo=linkedin&logoColor=white
+[linkedin-url]: https://www.linkedin.com/company/evolvent-ai
+[license-image]: https://img.shields.io/badge/License-CC_BY--NC_4.0-blue.svg
+[license-url]: https://creativecommons.org/licenses/by-nc/4.0/
