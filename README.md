@@ -26,30 +26,9 @@ evaluates the resulting checkpoint, and selects a final submission.
 
 ## System Overview
 
-```mermaid
-flowchart LR
-    A[Data-generation agent] --> B[Tinker SFT messages JSONL]
-    B --> C[Tinker LoRA SFT]
-    C --> D[Tinker sampler checkpoint]
-    D --> E[E2B tool-call proxy]
-    E --> F[Harbor benchmark evaluation]
-    F --> G[Scored attempt and final submission]
-```
-
-The fixed execution path is:
-
-```text
-data agent
-  -> Tinker SFT messages JSONL
-  -> Tinker LoRA SFT
-  -> Tinker sampler checkpoint
-  -> E2B tool-call proxy sandbox
-       (tinker:// checkpoints use Tinker chat-completions;
-        base models use Tinker SDK SamplingClient)
-  -> Harbor benchmark eval in E2B sandboxes
-       (SWE-bench Verified uses mini-swe-agent;
-        Terminal-Bench 2.0, GPQA Diamond, and AIME use terminus-2)
-```
+<p align="center">
+  <img src="assets/system_overview.png" alt="Tinker training and evaluation pipeline" width="100%">
+</p>
 
 Training and sampling run on Tinker. Evaluation runs entirely in E2B cloud
 sandboxes through the proxy, so no local Docker runtime is required. The E2B
