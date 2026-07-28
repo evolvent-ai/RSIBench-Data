@@ -11,6 +11,10 @@
   <img alt="Runtime: E2B" src="https://img.shields.io/badge/Runtime-E2B-F97316">
 </p>
 
+<p align="center">
+  <a href="http://rsibench.co"><strong>Website</strong></a>
+</p>
+
 RSIBench-Data evaluates whether a data-generation agent can improve a target
 model by synthesizing benchmark-specific post-training data under a fixed,
 real training and evaluation chain. The agent is given a wall-clock budget and
