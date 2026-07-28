@@ -5,14 +5,11 @@
 </p>
 
 <p align="center">
+  <a href="http://rsibench.co"><img alt="Website" src="https://img.shields.io/badge/Website-rsibench.co-0f141b"></a>
   <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white">
   <img alt="Training: Tinker" src="https://img.shields.io/badge/Training-Tinker-111827">
   <img alt="Evaluation: Harbor" src="https://img.shields.io/badge/Evaluation-Harbor-0F766E">
   <img alt="Runtime: E2B" src="https://img.shields.io/badge/Runtime-E2B-F97316">
-</p>
-
-<p align="center">
-  <a href="http://rsibench.co"><strong>Website</strong></a>
 </p>
 
 RSIBench-Data evaluates whether a data-generation agent can improve a target
