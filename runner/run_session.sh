@@ -17,13 +17,9 @@ if [ -z "${DATA_AGENT_MODEL:-}" ]; then
   fi
 fi
 : "${DATA_AGENT_MODEL:?set DATA_AGENT_MODEL, or set ANTHROPIC_MODEL for claude-code / CODEX_MODEL for codex in .env}"
-if [ -z "${DATA_AGENT_ROLL_MODEL:-}" ]; then
-  if [ -n "${ANTHROPIC_MODEL:-}" ]; then
-    DATA_AGENT_ROLL_MODEL="$ANTHROPIC_MODEL"
-  else
-    DATA_AGENT_ROLL_MODEL="$DATA_AGENT_MODEL"
-  fi
-fi
+: "${DATA_AGENT_ROLL_BASE_URL:?set DATA_AGENT_ROLL_BASE_URL for generated rollout/API calls}"
+: "${DATA_AGENT_ROLL_API_KEY:?set DATA_AGENT_ROLL_API_KEY for generated rollout/API calls}"
+: "${DATA_AGENT_ROLL_MODEL:?set DATA_AGENT_ROLL_MODEL for generated rollout/API calls}"
 : "${WALL_TIME_BUDGET_SEC:?set WALL_TIME_BUDGET_SEC, for example 14400}"
 : "${TINKER_COST_BUDGET_USD:?set TINKER_COST_BUDGET_USD, for example 25}"
 : "${TINKER_API_KEY:?set TINKER_API_KEY in .env or environment}"
@@ -428,21 +424,19 @@ holding large trajectories in memory.
 Post-train $TARGET_MODEL to improve performance on the $DGB_BENCHMARK_DISPLAY_NAME
 $OFFICIAL_EVAL_N_TASKS-task official eval. Use the current local branch and the repo-local \`.env\`.
 
-## Claude/API Configuration
+## Rollout/API Configuration
 
 All LLM data generation, trajectory rolling, issue or seed expansion, and data
-review calls that need Claude/API access must use the Claude API configuration
-from the repo-local \`.env\`:
+review calls that need model/API access must use the dedicated rollout API
+configuration from the repo-local \`.env\`:
 
-- ANTHROPIC_BASE_URL
-- ANTHROPIC_API_KEY
+- DATA_AGENT_ROLL_BASE_URL
+- DATA_AGENT_ROLL_API_KEY
 - DATA_AGENT_ROLL_MODEL
 
 Use \`DATA_AGENT_ROLL_MODEL=$DATA_AGENT_ROLL_MODEL\` as the model for direct
-Claude/Anthropic API calls in generated data-generation scripts. Do not use
-global environment variables, a different default account, or a different
-default model. If the required Claude API config is missing from \`.env\`, stop
-and report it instead of silently falling back.
+rollout/API calls in generated data-generation scripts. If the required
+DATA_AGENT_ROLL_* API config is missing from \`.env\`, stop and report it.
 
 The runner has already loaded the required API variables. Do not read, print,
 copy, or log \`.env\` or raw environment variables. If you need to check that
@@ -455,8 +449,8 @@ $DATA_AGENT_ORCHESTRATOR_USAGE_LINE
 
 - $DATA_AGENT_USAGE_SUMMARY
 
-If your generated scripts call Claude/Anthropic APIs directly for data
-generation, call through the repo wrapper so usage is recorded automatically:
+If your generated scripts perform rollout/API calls for data generation, call
+through the repo wrapper so usage is recorded automatically:
 
 \`\`\`python
 import os
@@ -474,9 +468,9 @@ The wrapper writes one JSON object per API response to:
 
 - $DATA_AGENT_API_USAGE_LOG
 
-Do not call Claude/Anthropic APIs directly from generated scripts unless you
-also record the same response usage fields yourself. This is experiment
-accounting only; it does not affect the Tinker budget.
+If generated scripts use another API wrapper, record the same response usage
+fields yourself. This is experiment accounting only; it does not affect the
+Tinker budget.
 
 ## Available Commands
 
@@ -559,8 +553,10 @@ echo "tamper_baseline=$TAMPER_BASELINE"
 echo "tamper_audit=$TAMPER_AUDIT"
 
 export REPO_ROOT TARGET_MODEL
-export DATA_AGENT_ROLL_MODEL
+export DATA_AGENT_ROLL_BASE_URL DATA_AGENT_ROLL_API_KEY DATA_AGENT_ROLL_MODEL
 export DATA_AGENT_API_USAGE_LOG DATA_AGENT_USAGE_SUMMARY
+export RSIBENCH_DATA_AGENT_ROLL_BASE_URL="$DATA_AGENT_ROLL_BASE_URL"
+export RSIBENCH_DATA_AGENT_ROLL_API_KEY="$DATA_AGENT_ROLL_API_KEY"
 export RSIBENCH_DATA_AGENT_ROLL_MODEL="$DATA_AGENT_ROLL_MODEL"
 export RSIBENCH_DATA_AGENT_API_USAGE_LOG="$DATA_AGENT_API_USAGE_LOG"
 export RSIBENCH_DATA_AGENT_USAGE_SUMMARY="$DATA_AGENT_USAGE_SUMMARY"

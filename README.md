@@ -163,24 +163,30 @@ to your account) may be supplied explicitly as `TARGET_MODEL`.
 Common optional fields:
 
 ```dotenv
-# Claude Code harness and direct Claude/Anthropic data-generation calls
+# Claude Code harness only
 ANTHROPIC_BASE_URL=...
 ANTHROPIC_API_KEY=...
 ANTHROPIC_MODEL=claude-opus-4-8
-DATA_AGENT_ROLL_MODEL=claude-opus-4-8
 
-# Codex harness
+# Codex harness only
 CODEX_BASE_URL=...
 CODEX_API_KEY=...
 CODEX_MODEL=gpt-5.5
 CODEX_RESPONSES_API_VERSION=2025-04-01-preview
+
+# Generated rollout/API calls made by data-generation scripts
+DATA_AGENT_ROLL_BASE_URL=...
+DATA_AGENT_ROLL_API_KEY=...
+DATA_AGENT_ROLL_MODEL=claude-opus-4-8
 ```
 
 The Claude Code harness uses `ANTHROPIC_BASE_URL`, `ANTHROPIC_API_KEY`, and
 `ANTHROPIC_MODEL`. `ANTHROPIC_MODEL` is also the default `DATA_AGENT_MODEL` for
-the Claude Code orchestrator. `DATA_AGENT_ROLL_MODEL` selects the model used by
-generated scripts that call Claude/Anthropic APIs directly; when unset, it
-falls back to `ANTHROPIC_MODEL`.
+the Claude Code orchestrator.
+
+Generated data scripts that perform rollout/API calls use
+`DATA_AGENT_ROLL_BASE_URL`, `DATA_AGENT_ROLL_API_KEY`, and
+`DATA_AGENT_ROLL_MODEL`.
 
 When `DATA_AGENT_HARNESS=claude-code`, the runner passes
 `ANTHROPIC_BASE_URL` and `ANTHROPIC_API_KEY` directly to the Claude subprocess
@@ -260,8 +266,9 @@ bash runner/run_session.sh
 ```
 
 For Claude Code, `DATA_AGENT_MODEL` defaults to `ANTHROPIC_MODEL`. For Codex,
-it defaults to `CODEX_MODEL`. `DATA_AGENT_ROLL_MODEL` independently controls
-the model used by generated scripts for direct Claude/Anthropic API calls.
+it defaults to `CODEX_MODEL`. Generated scripts must use the separate
+`DATA_AGENT_ROLL_BASE_URL`, `DATA_AGENT_ROLL_API_KEY`, and
+`DATA_AGENT_ROLL_MODEL` values for direct rollout/API calls.
 
 ### Confirm a Successful Session
 
@@ -516,14 +523,15 @@ Session outputs are written under `artifacts/runs/<run_id>/`.
 | `agent_initial.jsonl` | Initial Claude Code stdout and stream events |
 | `agent_continue_<n>.jsonl` | Continuation stream events when reprompting is enabled |
 | `agent_custom_command.log` | Output from custom harness commands |
-| `data_agent_usage.json` | Orchestrator usage and reported direct-generation API usage |
-| `data_agent_api_usage.jsonl` | Per-response usage from generated Claude/Anthropic calls |
+| `data_agent_usage.json` | Orchestrator usage and reported rollout/API usage |
+| `data_agent_api_usage.jsonl` | Per-response usage from generated rollout/API calls |
 | `harbor/jobs/*/result.json` | Harbor task and aggregate evaluation results |
 | Attempt Harbor trajectories | Evaluated agent behavior and verifier evidence |
 
-Generated data scripts that call Claude/Anthropic APIs should use
-`runner.lib.claude_usage_client.create_message`. The wrapper selects
-`$DATA_AGENT_ROLL_MODEL` and appends one record per response to
+Generated data scripts that perform rollout/API calls should use
+`runner.lib.claude_usage_client.create_message`. The wrapper uses only the
+`DATA_AGENT_ROLL_BASE_URL`, `DATA_AGENT_ROLL_API_KEY`, and
+`DATA_AGENT_ROLL_MODEL` configuration and appends one record per response to
 `$DATA_AGENT_API_USAGE_LOG`, including `model`, `input_tokens`,
 `cache_creation_input_tokens`, `cache_read_input_tokens`, and `output_tokens`.
 This usage is retained for experiment accounting and does not consume the

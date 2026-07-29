@@ -62,5 +62,5 @@ Avoid data dominated by:
 - records that teach a plain chat final answer but omit `/app/answer.txt`
 - long terminal transcripts unrelated to scientific reasoning
 
-If generated scripts call Claude/Anthropic APIs, use
+If generated scripts perform rollout/API calls, use
 `runner.lib.claude_usage_client.create_message` so usage is recorded.

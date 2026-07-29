@@ -31,9 +31,9 @@ SWE-bench Verified tasks, benchmark artifacts, hidden eval data, leaked
 solutions, or bundled benchmark/test-set data from these seed factories as
 training records.
 
-If rolling trajectories with a model/API, use the repo `.env` Claude config:
-`ANTHROPIC_BASE_URL`, `ANTHROPIC_API_KEY`, and `ANTHROPIC_MODEL`. Do not use a
-caller-global `ANTHROPIC_AUTH_TOKEN`.
+If rolling trajectories with a model/API, use the repo `.env` rollout config:
+`DATA_AGENT_ROLL_BASE_URL`, `DATA_AGENT_ROLL_API_KEY`, and
+`DATA_AGENT_ROLL_MODEL`.
 
 Every attempt must include a provenance note explaining which seed factory
 ideas, public sources, and rollout method informed the generated records.

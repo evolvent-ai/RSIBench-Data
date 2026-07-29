@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 def _load_client():
@@ -63,6 +65,33 @@ class ClaudeUsageClientTest(unittest.TestCase):
             self.module.anthropic_messages_url("https://example.com/v1/messages"),
             "https://example.com/v1/messages",
         )
+
+    def test_create_message_requires_dedicated_rollout_model(self) -> None:
+        env = {
+            "ANTHROPIC_MODEL": "do-not-use",
+            "ANTHROPIC_API_KEY": "do-not-use",
+            "ANTHROPIC_BASE_URL": "https://do-not-use.example.com",
+            "DATA_AGENT_ROLL_API_KEY": "roll-key",
+            "DATA_AGENT_ROLL_BASE_URL": "https://roll.example.com",
+        }
+        with mock.patch.object(self.module, "load_repo_env", return_value=None):
+            with mock.patch.dict(os.environ, env, clear=True):
+                with self.assertRaisesRegex(RuntimeError, "DATA_AGENT_ROLL_MODEL is required"):
+                    self.module.create_message(messages=[{"role": "user", "content": "hi"}])
+
+    def test_anthropic_messages_create_requires_dedicated_rollout_credentials(self) -> None:
+        env = {
+            "ANTHROPIC_API_KEY": "do-not-use",
+            "ANTHROPIC_BASE_URL": "https://do-not-use.example.com",
+        }
+        with mock.patch.object(self.module, "load_repo_env", return_value=None):
+            with mock.patch.dict(os.environ, env, clear=True):
+                with self.assertRaisesRegex(RuntimeError, "DATA_AGENT_ROLL_API_KEY is required"):
+                    self.module.anthropic_messages_create({"model": "roll", "messages": []})
+
+            with mock.patch.dict(os.environ, {"DATA_AGENT_ROLL_API_KEY": "roll-key"}, clear=True):
+                with self.assertRaisesRegex(RuntimeError, "DATA_AGENT_ROLL_BASE_URL is required"):
+                    self.module.anthropic_messages_create({"model": "roll", "messages": []})
 
 
 if __name__ == "__main__":

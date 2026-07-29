@@ -16,17 +16,16 @@ RUN_CONTRACT.md without leaking the current eval tasks into training data.
 
 ## API and Environment
 
-Use the repo-local `.env` described in `RUN_CONTRACT.md` for all Claude/API
+Use the repo-local `.env` described in `RUN_CONTRACT.md` for all rollout/API
 calls that support data generation, trajectory rolling, issue or seed
-expansion, or data review. Do not silently fall back to a global account,
-different default account, or different default model.
+expansion, or data review. These calls use `DATA_AGENT_ROLL_BASE_URL`,
+`DATA_AGENT_ROLL_API_KEY`, and `DATA_AGENT_ROLL_MODEL`.
 
-Use `DATA_AGENT_ROLL_MODEL` as the model for Claude/Anthropic API calls made by
-generated data-generation scripts. Make those calls through
+Make generated rollout/API calls through
 `runner.lib.claude_usage_client.create_message` so true response token usage is
 recorded in `DATA_AGENT_API_USAGE_LOG`.
 
-If required Claude/API configuration is missing, stop and report it.
+If required DATA_AGENT_ROLL_* configuration is missing, stop and report it.
 
 ## Leakage Rules
 
