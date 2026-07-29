@@ -629,14 +629,40 @@ CLAUDE_ENV_AUTH_ARGS=()
 export BASH_MAX_TIMEOUT_MS="${BASH_MAX_TIMEOUT_MS:-$((WALL_TIME_BUDGET_SEC * 1000))}"
 DATA_AGENT_COMMAND_RC=0
 
+unset_empty_claude_env_overrides() {
+  local key
+  for key in \
+    ANTHROPIC_AUTH_TOKEN \
+    ANTHROPIC_DEFAULT_OPUS_MODEL \
+    ANTHROPIC_DEFAULT_SONNET_MODEL \
+    ANTHROPIC_DEFAULT_HAIKU_MODEL \
+    ANTHROPIC_DEFAULT_FABLE_MODEL \
+    CLAUDE_CODE_SUBAGENT_MODEL \
+    ENABLE_TOOL_SEARCH \
+    CLAUDE_CODE_AUTO_COMPACT_WINDOW \
+    CLAUDE_CODE_EFFORT_LEVEL; do
+    if [ -v "$key" ] && [ -z "${!key}" ]; then
+      unset "$key"
+    fi
+  done
+}
+
 configure_claude_code_env() {
-  if [ -n "${ANTHROPIC_BASE_URL:-}" ] || [ -n "${ANTHROPIC_API_KEY:-}" ]; then
-    if [ -z "${ANTHROPIC_BASE_URL:-}" ] || [ -z "${ANTHROPIC_API_KEY:-}" ]; then
-      echo "ANTHROPIC_BASE_URL and ANTHROPIC_API_KEY must both be set for DATA_AGENT_HARNESS=claude-code" >&2
+  unset_empty_claude_env_overrides
+  if [ -n "${ANTHROPIC_BASE_URL:-}" ] || [ -n "${ANTHROPIC_API_KEY:-}" ] || [ -n "${ANTHROPIC_AUTH_TOKEN:-}" ]; then
+    if [ -z "${ANTHROPIC_BASE_URL:-}" ]; then
+      echo "ANTHROPIC_BASE_URL must be set when Claude Code API credentials are configured" >&2
       return 2
     fi
-    unset ANTHROPIC_AUTH_TOKEN
-    CLAUDE_ENV_AUTH_ARGS=(--bare --setting-sources project,local)
+    if [ -n "${ANTHROPIC_AUTH_TOKEN:-}" ]; then
+      unset ANTHROPIC_API_KEY
+    elif [ -n "${ANTHROPIC_API_KEY:-}" ]; then
+      unset ANTHROPIC_AUTH_TOKEN
+      CLAUDE_ENV_AUTH_ARGS=(--bare --setting-sources project,local)
+    else
+      echo "set ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN for DATA_AGENT_HARNESS=claude-code" >&2
+      return 2
+    fi
   fi
   export ANTHROPIC_MODEL="$DATA_AGENT_MODEL"
 }

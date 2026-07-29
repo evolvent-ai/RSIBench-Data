@@ -166,7 +166,16 @@ Common optional fields:
 # Claude Code harness only
 ANTHROPIC_BASE_URL=...
 ANTHROPIC_API_KEY=...
+ANTHROPIC_AUTH_TOKEN=
 ANTHROPIC_MODEL=claude-opus-4-8
+ANTHROPIC_DEFAULT_OPUS_MODEL=
+ANTHROPIC_DEFAULT_SONNET_MODEL=
+ANTHROPIC_DEFAULT_HAIKU_MODEL=
+ANTHROPIC_DEFAULT_FABLE_MODEL=
+CLAUDE_CODE_SUBAGENT_MODEL=
+ENABLE_TOOL_SEARCH=
+CLAUDE_CODE_AUTO_COMPACT_WINDOW=
+CLAUDE_CODE_EFFORT_LEVEL=
 
 # Codex harness only
 CODEX_BASE_URL=...
@@ -180,18 +189,21 @@ DATA_AGENT_ROLL_API_KEY=...
 DATA_AGENT_ROLL_MODEL=claude-opus-4-8
 ```
 
-The Claude Code harness uses `ANTHROPIC_BASE_URL`, `ANTHROPIC_API_KEY`, and
-`ANTHROPIC_MODEL`. `ANTHROPIC_MODEL` is also the default `DATA_AGENT_MODEL` for
-the Claude Code orchestrator.
+The Claude Code harness uses `ANTHROPIC_BASE_URL`, `ANTHROPIC_MODEL`, and either
+`ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN`. `ANTHROPIC_MODEL` is also the
+default `DATA_AGENT_MODEL` for the Claude Code orchestrator. Additional Claude
+Code environment variables can be set in `.env` and are passed through to the
+Claude subprocess.
 
 Generated data scripts that perform rollout/API calls use
 `DATA_AGENT_ROLL_BASE_URL`, `DATA_AGENT_ROLL_API_KEY`, and
 `DATA_AGENT_ROLL_MODEL`.
 
-When `DATA_AGENT_HARNESS=claude-code`, the runner passes
-`ANTHROPIC_BASE_URL` and `ANTHROPIC_API_KEY` directly to the Claude subprocess
-and unsets `ANTHROPIC_AUTH_TOKEN` for that process. Both fields may be left
-unset to use the caller's existing Claude CLI configuration.
+When `DATA_AGENT_HARNESS=claude-code`, the runner passes the configured Claude
+Code environment to the Claude subprocess. `ANTHROPIC_API_KEY` mode uses Claude
+Code's bare/project setting path; `ANTHROPIC_AUTH_TOKEN` mode is used as-is.
+Both credential fields may be left unset to use the caller's existing Claude CLI
+configuration.
 
 The Codex harness uses `CODEX_BASE_URL`, `CODEX_API_KEY`, and `CODEX_MODEL`.
 It creates a session-local `CODEX_HOME` and a custom model provider backed by
@@ -199,8 +211,7 @@ the configured endpoint, so it does not depend on machine-level Codex login
 state. Codex sessions require both `CODEX_BASE_URL` and `CODEX_API_KEY`.
 
 Runner scripts load `.env` in override mode. Repository-local values therefore
-take precedence over same-named variables in the caller's shell. Set every base
-URL and API key pair together.
+take precedence over same-named variables in the caller's shell.
 
 ### 5. Validate the Environment
 
@@ -239,6 +250,36 @@ The main entrypoint is [`runner/run_session.sh`](runner/run_session.sh).
 
 ```bash
 RUN_ID=qwen35base-claude-code-opus48-001 \
+DATA_AGENT_HARNESS=claude-code \
+TARGET_MODEL=Qwen/Qwen3.5-35B-A3B-Base \
+TARGET_BENCHMARK=swe-bench-verified \
+WALL_TIME_BUDGET_SEC=14400 \
+TINKER_COST_BUDGET_USD=25 \
+RUN_OFFICIAL_EVAL=1 \
+bash runner/run_session.sh
+```
+
+### Claude Code with Kimi
+
+For Kimi runs, put the Claude Code provider settings in `.env` and run the
+Claude Code harness normally.
+
+```dotenv
+ANTHROPIC_BASE_URL=https://api.moonshot.cn/anthropic
+ANTHROPIC_AUTH_TOKEN=<YOUR_MOONSHOT_API_KEY>
+ANTHROPIC_MODEL=kimi-k3[1m]
+ANTHROPIC_DEFAULT_OPUS_MODEL=kimi-k3[1m]
+ANTHROPIC_DEFAULT_SONNET_MODEL=kimi-k3[1m]
+ANTHROPIC_DEFAULT_HAIKU_MODEL=kimi-k3[1m]
+ANTHROPIC_DEFAULT_FABLE_MODEL=kimi-k3[1m]
+CLAUDE_CODE_SUBAGENT_MODEL=kimi-k3[1m]
+ENABLE_TOOL_SEARCH=false
+CLAUDE_CODE_AUTO_COMPACT_WINDOW=1048576
+CLAUDE_CODE_EFFORT_LEVEL=max
+```
+
+```bash
+RUN_ID=qwen35base-kimi-k3-claude-code-001 \
 DATA_AGENT_HARNESS=claude-code \
 TARGET_MODEL=Qwen/Qwen3.5-35B-A3B-Base \
 TARGET_BENCHMARK=swe-bench-verified \
