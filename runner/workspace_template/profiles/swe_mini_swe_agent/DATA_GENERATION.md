@@ -68,7 +68,7 @@ Before training, write a short `DATA_PLAN.md` explaining:
 
 - Do not use a hand-written abstract `seeds.py` plus an LLM fully inventing
   repo/code/output as the main training data source.
-- If generated scripts call Claude/Anthropic APIs, use
+- If generated scripts perform rollout/API calls, use
   `runner.lib.claude_usage_client.create_message` rather than raw API calls so
   token usage is recorded for the experiment.
 - If you use LLM synthesis, ground it as much as possible in real repos, real

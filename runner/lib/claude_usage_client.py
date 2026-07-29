@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Claude/Anthropic client wrapper that records data-generation API usage.
+"""Rollout/API client wrapper that records data-generation API usage.
 
-Data-agent scripts should use this wrapper for direct Claude/Anthropic calls so
-the experiment records include true API token usage from the response.
+Data-agent scripts should use this wrapper for rollout/API calls so experiment
+records include true API token usage from the response.
 """
 
 from __future__ import annotations
@@ -47,9 +47,9 @@ def create_message(
 ) -> dict[str, Any]:
     """Call Anthropic Messages API and append response usage to JSONL."""
     load_repo_env(override=False)
-    resolved_model = model or os.environ.get("DATA_AGENT_ROLL_MODEL") or os.environ.get("ANTHROPIC_MODEL")
+    resolved_model = model or os.environ.get("DATA_AGENT_ROLL_MODEL")
     if not resolved_model:
-        raise RuntimeError("DATA_AGENT_ROLL_MODEL or ANTHROPIC_MODEL is required")
+        raise RuntimeError("DATA_AGENT_ROLL_MODEL is required")
 
     payload = {"model": resolved_model, "max_tokens": max_tokens, "messages": messages}
     payload.update({key: value for key, value in kwargs.items() if value is not None})
@@ -65,10 +65,12 @@ def create_message(
 
 def anthropic_messages_create(payload: dict[str, Any], *, timeout_sec: int = 120) -> dict[str, Any]:
     load_repo_env(override=False)
-    api_key = os.environ.get("ANTHROPIC_API_KEY")
+    api_key = os.environ.get("DATA_AGENT_ROLL_API_KEY")
     if not api_key:
-        raise RuntimeError("ANTHROPIC_API_KEY is required")
-    base_url = os.environ.get("ANTHROPIC_BASE_URL", "https://api.anthropic.com")
+        raise RuntimeError("DATA_AGENT_ROLL_API_KEY is required")
+    base_url = os.environ.get("DATA_AGENT_ROLL_BASE_URL")
+    if not base_url:
+        raise RuntimeError("DATA_AGENT_ROLL_BASE_URL is required")
     url = anthropic_messages_url(base_url)
     headers = {
         "content-type": "application/json",

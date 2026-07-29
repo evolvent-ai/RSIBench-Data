@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarize data-agent Claude/API usage for experiment records.
+"""Summarize data-agent orchestrator and rollout/API usage for experiment records.
 
 This is accounting only. It does not enforce or modify the Tinker budget.
 """
