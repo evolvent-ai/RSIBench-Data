@@ -17,8 +17,8 @@ sampling:  proxy in its OWN E2B sandbox (get_host public URL, setsid-detached)
              ├─ parse output: Qwen <tool_call>  -> OpenAI tool_calls
              ├─ normalize input: OpenAI tool history -> Qwen text
              ├─ pin eval decoding params (max_tokens/temp/top_p/top_k)
-             └─ route:
-                  tinker:// checkpoints -> Tinker chat-completions endpoint
+             └─ route by default:
+                  tinker:// checkpoints -> Tinker SDK SamplingClient
                   base model names       -> Tinker SDK SamplingClient
 ```
 
@@ -31,10 +31,11 @@ rendered back into the Qwen chat format on the next turn. Terminus-2 can use the
 same endpoint as plain chat-completions. The proxy also chooses the correct
 Tinker backend:
 
-- saved `tinker://.../sampler_weights/...` checkpoints use Tinker's public
-  OpenAI-compatible chat-completions endpoint.
-- base model names use the Tinker SDK `SamplingClient`, because the
-  chat-completions shim does not cover every Tinker-supported base model.
+- saved `tinker://.../sampler_weights/...` checkpoints use the Tinker SDK
+  `SamplingClient`.
+- base model names also use the Tinker SDK `SamplingClient`, because the
+  OpenAI-compatible chat-completions shim does not cover every Tinker-supported
+  base model or base-model LoRA checkpoint.
 
 Putting it in a dedicated E2B sandbox keeps the task环境 untouched and avoids
 exposing anything from your own machine.
@@ -137,9 +138,7 @@ scores, proxy_url = await run_e2b_eval(
 ```
 
 The SDK-backed path automatically builds and reuses the fixed E2B template
-`rsibench-data-tinker-proxy` from `proxy_template/Dockerfile`. Checkpoint evals
-can still use the lightweight default sandbox because they only forward to the
-Tinker chat-completions endpoint.
+`rsibench-data-tinker-proxy` from `proxy_template/Dockerfile`.
 
 ## Files
 

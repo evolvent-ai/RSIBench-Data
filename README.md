@@ -539,13 +539,15 @@ Each attempt creates and tears down its own E2B sandboxes: one tool-call proxy
 sandbox and the per-task Harbor sandboxes. The proxy selects its Tinker backend
 automatically:
 
-- Saved `tinker://.../sampler_weights/...` checkpoints use Tinker's
-  chat-completions endpoint.
-- Base model names such as `Qwen/Qwen3.5-35B-A3B-Base` use the Tinker SDK
+- Saved `tinker://.../sampler_weights/...` checkpoints use the Tinker SDK
+  `SamplingClient`.
+- Base model names such as `Qwen/Qwen3.5-35B-A3B-Base` also use the Tinker SDK
   `SamplingClient`.
 
-The first SDK-backed evaluation builds the fixed E2B template
-`rsibench-data-tinker-proxy`; subsequent runs reuse it.
+The proxy uses the Tinker SDK `SamplingClient` by default for both saved
+`tinker://.../sampler_weights/...` checkpoints and base model names such as
+`Qwen/Qwen3.5-35B-A3B-Base`. The first SDK-backed evaluation builds the fixed
+E2B template `rsibench-data-tinker-proxy`; subsequent runs reuse it.
 
 ### Direct Checkpoint Evaluation
 
@@ -573,7 +575,7 @@ Use the following substitutions for other profiles:
 
 ### Direct Base-Model Evaluation
 
-Pass a supported base model name as `--model-path` to use the SDK backend:
+Pass a supported base model name as `--model-path` to evaluate it directly:
 
 ```bash
 set -a; source .env; set +a

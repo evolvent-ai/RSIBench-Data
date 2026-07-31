@@ -2,11 +2,9 @@
 """OpenAI-compatible Tinker proxy, designed to run inside an E2B sandbox.
 
 The proxy exposes /v1/chat/completions to Harbor benchmark agents and routes to
-one of two Tinker backends:
-
-- tinker:// sampler checkpoints use tinker's OpenAI-compatible HTTP endpoint.
-- base models use the Tinker SDK SamplingClient, which supports a wider set of
-  base models than the HTTP chat-completions shim.
+the Tinker SDK SamplingClient by default. This supports both tinker:// sampler
+checkpoints and base model names, including base-model LoRA checkpoints whose
+underlying base model is not accepted by the OpenAI-compatible chat shim.
 
 Both paths pin the official eval decoding params. For tool-calling agents, they
 also normalize OpenAI tool history into Qwen text and parse Qwen <tool_call>
@@ -57,7 +55,7 @@ def select_backend(model_ref: str, requested_backend: str = "auto") -> str:
         raise ValueError("PROXY_BACKEND must be one of: auto, oai, sdk")
     if requested_backend != "auto":
         return requested_backend
-    return "oai" if clean_model_ref(model_ref).startswith("tinker://") else "sdk"
+    return "sdk"
 
 
 def parse_qwen_tool_calls(text: str) -> tuple[str, list[dict[str, Any]]]:
