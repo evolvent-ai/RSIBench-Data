@@ -63,11 +63,10 @@ python3 -m backend.e2b_eval \
 This starts a tool-call proxy sandbox (it parses Qwen `<tool_call>` into OpenAI
 `tool_calls` and normalizes tool history), runs Harbor SWE-bench Verified on E2B
 task sandboxes, and writes `harbor/jobs/*/result.json` plus
-`tinker_cost_estimate.json` under the run dir. Saved `tinker://` checkpoints use
-Tinker's OpenAI-compatible chat-completions endpoint. Base model names passed as
-`--model-path` use the Tinker SDK `SamplingClient`; the first SDK-backed run
-automatically builds the fixed E2B template `rsibench-data-tinker-proxy`, and
-later runs reuse it.
+`tinker_cost_estimate.json` under the run dir. Saved `tinker://` checkpoints and
+base model names passed as `--model-path` use the Tinker SDK `SamplingClient` by
+default; the first SDK-backed run automatically builds the fixed E2B template
+`rsibench-data-tinker-proxy`, and later runs reuse it.
 
 Base-model direct eval:
 

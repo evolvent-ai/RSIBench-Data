@@ -8,15 +8,17 @@ cd "$REPO_ROOT"
 source "$REPO_ROOT/runner/lib/load_env.sh"
 load_rsibench_data_env "$REPO_ROOT/.env" override
 
-: "${DATA_AGENT_HARNESS:?set DATA_AGENT_HARNESS, for example claude-code or codex}"
+: "${DATA_AGENT_HARNESS:?set DATA_AGENT_HARNESS, for example claude-code, codex, or kimi-code}"
 if [ -z "${DATA_AGENT_MODEL:-}" ]; then
   if [ "$DATA_AGENT_HARNESS" = "codex" ] && [ -n "${CODEX_MODEL:-}" ]; then
     DATA_AGENT_MODEL="$CODEX_MODEL"
+  elif [ "$DATA_AGENT_HARNESS" = "kimi-code" ] && [ -n "${KIMI_MODEL_NAME:-}" ]; then
+    DATA_AGENT_MODEL="$KIMI_MODEL_NAME"
   elif [ -n "${ANTHROPIC_MODEL:-}" ]; then
     DATA_AGENT_MODEL="$ANTHROPIC_MODEL"
   fi
 fi
-: "${DATA_AGENT_MODEL:?set DATA_AGENT_MODEL, or set ANTHROPIC_MODEL for claude-code / CODEX_MODEL for codex in .env}"
+: "${DATA_AGENT_MODEL:?set DATA_AGENT_MODEL, or set ANTHROPIC_MODEL for claude-code / CODEX_MODEL for codex / KIMI_MODEL_NAME for kimi-code in .env}"
 : "${DATA_AGENT_ROLL_BASE_URL:?set DATA_AGENT_ROLL_BASE_URL for generated rollout/API calls}"
 : "${DATA_AGENT_ROLL_API_KEY:?set DATA_AGENT_ROLL_API_KEY for generated rollout/API calls}"
 : "${DATA_AGENT_ROLL_MODEL:?set DATA_AGENT_ROLL_MODEL for generated rollout/API calls}"
@@ -81,6 +83,8 @@ mkdir -p "$SESSION_DIR" "$RUNNER_STATE_DIR" "$WORK_DIR/attempts"
 DATA_AGENT_ORCHESTRATOR_USAGE_LINE="The runner records Claude Code orchestrator usage in:"
 if [ "$DATA_AGENT_HARNESS" = "codex" ]; then
   DATA_AGENT_ORCHESTRATOR_USAGE_LINE="The runner records Codex orchestrator usage in:"
+elif [ "$DATA_AGENT_HARNESS" = "kimi-code" ]; then
+  DATA_AGENT_ORCHESTRATOR_USAGE_LINE="The runner records Kimi Code orchestrator usage in:"
 fi
 
 if [ ! -f "$BUDGET_STATE" ]; then
@@ -748,6 +752,10 @@ elif [ "$DATA_AGENT_HARNESS" = "codex" ]; then
   # shellcheck disable=SC1091
   source "$REPO_ROOT/runner/lib/codex_harness.sh"
   run_codex_harness
+elif [ "$DATA_AGENT_HARNESS" = "kimi-code" ]; then
+  # shellcheck disable=SC1091
+  source "$REPO_ROOT/runner/lib/kimi_code_harness.sh"
+  run_kimi_code_harness
 else
   echo "unsupported DATA_AGENT_HARNESS=$DATA_AGENT_HARNESS; set DATA_AGENT_COMMAND for a custom harness" >&2
   exit 1
@@ -785,7 +793,8 @@ bash "$WORK_DIR/budget_status.sh" || true
 if [ "$RUN_OFFICIAL_EVAL" = "1" ]; then
   echo "running official eval for final selection"
   set +e
-  RUN_ID="$RUN_ID" TARGET_MODEL="$TARGET_MODEL" TARGET_BENCHMARK="$TARGET_BENCHMARK" \
+  PYTHON_BIN="${PYTHON_BIN:-$REPO_ROOT/.venv/bin/python3}" \
+    RUN_ID="$RUN_ID" TARGET_MODEL="$TARGET_MODEL" TARGET_BENCHMARK="$TARGET_BENCHMARK" \
     HARBOR_DATASET="$HARBOR_DATASET" HARBOR_AGENT="$HARBOR_AGENT" \
     HARBOR_AGENT_CONFIG_PROFILE="$HARBOR_AGENT_CONFIG_PROFILE" \
     OFFICIAL_EVAL_N_TASKS="$OFFICIAL_EVAL_N_TASKS" \

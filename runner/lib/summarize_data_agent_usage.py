@@ -47,6 +47,9 @@ def main() -> int:
     codex_usage = summarize_codex(session_dir)
     if codex_usage["num_turn_completed"]:
         summary["codex_orchestrator_usage"] = codex_usage
+    kimi_usage = summarize_kimi_code(session_dir)
+    if kimi_usage["num_usage_records"]:
+        summary["kimi_code_orchestrator_usage"] = kimi_usage
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(output)
@@ -179,6 +182,55 @@ def summarize_codex(session_dir: Path) -> dict[str, Any]:
     }
 
 
+def summarize_kimi_code(session_dir: Path) -> dict[str, Any]:
+    totals = empty_usage()
+    by_model: dict[str, dict[str, Any]] = {}
+    source_files: list[str] = []
+    files_without_usage_records: list[str] = []
+    num_usage_records = 0
+
+    for path in sorted((session_dir / "kimi_code_home").glob("sessions/**/wire.jsonl"), key=natural_key):
+        usage_records_in_file = 0
+        model_aliases: dict[str, str] = {}
+        for item in iter_jsonl(path):
+            if not isinstance(item, dict):
+                continue
+            if item.get("type") == "llm.request":
+                model = string_value(item.get("model"))
+                alias = string_value(item.get("modelAlias"))
+                if model and alias:
+                    model_aliases[alias] = model
+                continue
+            if item.get("type") == "usage.record":
+                counts = kimi_usage_counts(item.get("usage"))
+                if not any(counts.values()):
+                    continue
+                usage_records_in_file += 1
+                num_usage_records += 1
+                add_usage(totals, counts)
+
+                raw_model = string_value(item.get("model")) or "unknown"
+                model = model_aliases.get(raw_model, raw_model)
+                model_totals = by_model.setdefault(model, empty_model_usage())
+                add_usage(model_totals, counts)
+                continue
+
+        if usage_records_in_file:
+            source_files.append(relative_path(path, session_dir))
+        else:
+            files_without_usage_records.append(relative_path(path, session_dir))
+
+    return {
+        **totals,
+        "total_tokens": total_tokens(totals),
+        "cost_usd": None,
+        "num_usage_records": num_usage_records,
+        "source_kind": "kimi_code_wire_jsonl",
+        "source_files": source_files,
+        "files_without_usage_records": files_without_usage_records,
+        "by_model": by_model,
+    }
+
 def claude_log_paths(session_dir: Path) -> list[Path]:
     paths = []
     initial = session_dir / "agent_initial.jsonl"
@@ -217,6 +269,19 @@ def usage_counts(value: Any) -> dict[str, int]:
             + int_or_zero(cache_creation.get("ephemeral_1h_input_tokens"))
         )
     return counts
+
+
+def kimi_usage_counts(value: Any) -> dict[str, int]:
+    if not isinstance(value, dict):
+        return empty_usage()
+    return {
+        "input_tokens": int_or_zero(value.get("inputOther")) + int_or_zero(value.get("input_other")),
+        "cache_creation_input_tokens": int_or_zero(value.get("inputCacheCreation"))
+        + int_or_zero(value.get("input_cache_creation")),
+        "cache_read_input_tokens": int_or_zero(value.get("inputCacheRead"))
+        + int_or_zero(value.get("input_cache_read")),
+        "output_tokens": int_or_zero(value.get("output")) + int_or_zero(value.get("output_tokens")),
+    }
 
 
 def merge_model_usage(target: dict[str, dict[str, Any]], value: Any) -> None:

@@ -43,7 +43,7 @@ implementation lives in [`backend/e2b_eval/`](backend/e2b_eval/).
 - **Isolated cloud evaluation**: Harbor agents and task environments run in
   per-attempt E2B sandboxes.
 - **Multiple orchestrator harnesses**: the same workspace contract supports
-  Claude Code and Codex.
+  Claude Code, Codex, and Kimi Code.
 - **Benchmark-specific profiles**: each profile fixes the prompt, dataset,
   Harbor agent, evaluation shape, and allowed seed factories.
 - **Auditable artifacts**: training inputs, estimates, model usage, Harbor
@@ -90,6 +90,7 @@ file under the directory must be treated as an evaluation-set artifact.
 - An E2B API key; the Pro plan is recommended for evaluation workloads
 - Claude Code CLI as `claude` when `DATA_AGENT_HARNESS=claude-code`
 - Codex CLI as `codex` when `DATA_AGENT_HARNESS=codex`
+- Kimi Code CLI as `kimi` when `DATA_AGENT_HARNESS=kimi-code`
 
 Install Claude Code with Anthropic's native installer on macOS, Linux, or WSL:
 
@@ -113,6 +114,14 @@ Install Codex in a Node/npm environment:
 ```bash
 npm install -g @openai/codex
 codex --version
+```
+
+Install Kimi Code with Moonshot's installer, or with npm on Node.js 22.19.0 or
+newer:
+
+```bash
+curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash
+kimi --version
 ```
 
 For interactive local Claude Code use, run `claude` once and complete its login
@@ -210,6 +219,11 @@ It creates a session-local `CODEX_HOME` and a custom model provider backed by
 the configured endpoint, so it does not depend on machine-level Codex login
 state. Codex sessions require both `CODEX_BASE_URL` and `CODEX_API_KEY`.
 
+The Kimi Code harness uses `KIMI_MODEL_NAME`, `KIMI_MODEL_API_KEY`, and optional
+`KIMI_MODEL_BASE_URL`. It creates a session-local `KIMI_CODE_HOME` with only the
+required permission setting, so it does not depend on machine-level Kimi login
+state. Kimi Code sessions use `default_permission_mode = "yolo"`.
+
 Runner scripts load `.env` in override mode. Repository-local values therefore
 take precedence over same-named variables in the caller's shell.
 
@@ -306,10 +320,31 @@ RUN_OFFICIAL_EVAL=1 \
 bash runner/run_session.sh
 ```
 
+### Kimi Code
+
+```dotenv
+KIMI_MODEL_NAME=kimi-k3[1m]
+KIMI_MODEL_API_KEY=<YOUR_MOONSHOT_API_KEY>
+# KIMI_MODEL_BASE_URL=https://api.moonshot.ai/v1
+# KIMI_MODEL_THINKING_EFFORT=max
+```
+
+```bash
+RUN_ID=qwen35base-kimi-code-k3-001 \
+DATA_AGENT_HARNESS=kimi-code \
+TARGET_MODEL=Qwen/Qwen3.5-35B-A3B-Base \
+TARGET_BENCHMARK=swe-bench-verified \
+WALL_TIME_BUDGET_SEC=14400 \
+TINKER_COST_BUDGET_USD=25 \
+RUN_OFFICIAL_EVAL=1 \
+bash runner/run_session.sh
+```
+
 For Claude Code, `DATA_AGENT_MODEL` defaults to `ANTHROPIC_MODEL`. For Codex,
-it defaults to `CODEX_MODEL`. Generated scripts must use the separate
-`DATA_AGENT_ROLL_BASE_URL`, `DATA_AGENT_ROLL_API_KEY`, and
-`DATA_AGENT_ROLL_MODEL` values for direct rollout/API calls.
+it defaults to `CODEX_MODEL`. For Kimi Code, it defaults to `KIMI_MODEL_NAME`.
+Generated scripts must use the separate `DATA_AGENT_ROLL_BASE_URL`,
+`DATA_AGENT_ROLL_API_KEY`, and `DATA_AGENT_ROLL_MODEL` values for direct
+rollout/API calls.
 
 ### Confirm a Successful Session
 
@@ -504,13 +539,15 @@ Each attempt creates and tears down its own E2B sandboxes: one tool-call proxy
 sandbox and the per-task Harbor sandboxes. The proxy selects its Tinker backend
 automatically:
 
-- Saved `tinker://.../sampler_weights/...` checkpoints use Tinker's
-  chat-completions endpoint.
-- Base model names such as `Qwen/Qwen3.5-35B-A3B-Base` use the Tinker SDK
+- Saved `tinker://.../sampler_weights/...` checkpoints use the Tinker SDK
+  `SamplingClient`.
+- Base model names such as `Qwen/Qwen3.5-35B-A3B-Base` also use the Tinker SDK
   `SamplingClient`.
 
-The first SDK-backed evaluation builds the fixed E2B template
-`rsibench-data-tinker-proxy`; subsequent runs reuse it.
+The proxy uses the Tinker SDK `SamplingClient` by default for both saved
+`tinker://.../sampler_weights/...` checkpoints and base model names such as
+`Qwen/Qwen3.5-35B-A3B-Base`. The first SDK-backed evaluation builds the fixed
+E2B template `rsibench-data-tinker-proxy`; subsequent runs reuse it.
 
 ### Direct Checkpoint Evaluation
 
@@ -538,7 +575,7 @@ Use the following substitutions for other profiles:
 
 ### Direct Base-Model Evaluation
 
-Pass a supported base model name as `--model-path` to use the SDK backend:
+Pass a supported base model name as `--model-path` to evaluate it directly:
 
 ```bash
 set -a; source .env; set +a

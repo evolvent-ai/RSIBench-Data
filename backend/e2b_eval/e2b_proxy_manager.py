@@ -90,7 +90,7 @@ def select_proxy_backend(model_ref: str, requested_backend: str = PROXY_BACKEND_
         raise ValueError("proxy_backend must be one of: auto, oai, sdk")
     if requested_backend != PROXY_BACKEND_AUTO:
         return requested_backend
-    return PROXY_BACKEND_OAI if clean_model_ref(model_ref).startswith("tinker://") else PROXY_BACKEND_SDK
+    return PROXY_BACKEND_SDK
 
 
 def clean_model_ref(model_ref: str) -> str:

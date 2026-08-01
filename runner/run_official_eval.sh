@@ -6,6 +6,15 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 source "$REPO_ROOT/runner/lib/load_env.sh"
 load_rsibench_data_env "$REPO_ROOT/.env" override
 
+if [ -z "${PYTHON_BIN:-}" ]; then
+  if [ -x "$REPO_ROOT/.venv/bin/python3" ]; then
+    PYTHON_BIN="$REPO_ROOT/.venv/bin/python3"
+  else
+    PYTHON_BIN="$(command -v python3)"
+  fi
+fi
+export PYTHON_BIN
+
 : "${RUN_ID:?set RUN_ID for the budget session}"
 : "${TARGET_MODEL:=Qwen/Qwen3.5-35B-A3B-Base}"
 
@@ -15,9 +24,13 @@ OFFICIAL_DIR="$SESSION_DIR/official_eval"
 FINAL_SELECTION="$WORK_DIR/final_selection.json"
 BUDGET_STATE="$SESSION_DIR/runner_state/budget_state.json"
 mkdir -p "$OFFICIAL_DIR"
+OFFICIAL_LOG="$OFFICIAL_DIR/official_eval.log"
+
+"$PYTHON_BIN" "$REPO_ROOT/runner/lib/check_runtime_environment.py" --require-keys \
+  >"$OFFICIAL_LOG" 2>&1
 
 if [ -z "${TARGET_BENCHMARK:-}" ] && [ -f "$BUDGET_STATE" ]; then
-  TARGET_BENCHMARK_FROM_STATE="$(python3 - "$BUDGET_STATE" <<'PY' || true
+  TARGET_BENCHMARK_FROM_STATE="$("$PYTHON_BIN" - "$BUDGET_STATE" <<'PY' || true
 import json
 import sys
 from pathlib import Path
@@ -32,7 +45,7 @@ PY
 fi
 : "${TARGET_BENCHMARK:=swe-bench-verified}"
 
-eval "$(python3 "$REPO_ROOT/runner/lib/benchmark_spec.py" \
+eval "$("$PYTHON_BIN" "$REPO_ROOT/runner/lib/benchmark_spec.py" \
   --repo-root "$REPO_ROOT" \
   --target "$TARGET_BENCHMARK" \
   --format shell)"
@@ -50,7 +63,7 @@ if [ ! -f "$FINAL_SELECTION" ]; then
   exit 1
 fi
 
-SELECTED_ATTEMPT_RUN_ID="$(python3 - "$FINAL_SELECTION" <<'PY'
+SELECTED_ATTEMPT_RUN_ID="$("$PYTHON_BIN" - "$FINAL_SELECTION" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -63,7 +76,7 @@ PY
 )"
 
 TRAIN_METADATA="$REPO_ROOT/artifacts/runs/$SELECTED_ATTEMPT_RUN_ID/tinker_train_metadata.json"
-MODEL_PATH="$(python3 - "$TRAIN_METADATA" <<'PY'
+MODEL_PATH="$("$PYTHON_BIN" - "$TRAIN_METADATA" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -83,7 +96,7 @@ START_TS="$(date +%s)"
 set +e
 (
   cd "$REPO_ROOT"
-  python3 -m backend.e2b_eval \
+  "$PYTHON_BIN" -m backend.e2b_eval \
     --model-path "$MODEL_PATH" \
     --run-dir "$OFFICIAL_DIR" \
     --base-model "$TARGET_MODEL" \
@@ -94,13 +107,13 @@ set +e
     --n-concurrent "$OFFICIAL_EVAL_N_CONCURRENT" \
     --n-attempts "$OFFICIAL_EVAL_N_ATTEMPTS" \
     --step-limit "$OFFICIAL_EVAL_STEP_LIMIT"
-)
+) >>"$OFFICIAL_LOG" 2>&1
 RETURN_CODE="$?"
 set -e
 END_TS="$(date +%s)"
 
 HARBOR_RESULT="$(find "$OFFICIAL_DIR/harbor/jobs" -mindepth 2 -maxdepth 2 -name result.json | sort | tail -1 || true)"
-HARBOR_SCORE="$(python3 - "$HARBOR_RESULT" <<'PY'
+HARBOR_SCORE="$("$PYTHON_BIN" - "$HARBOR_RESULT" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -121,7 +134,7 @@ print("null")
 PY
 )"
 
-python3 - "$OFFICIAL_DIR/official_eval.json" "$RUN_ID" "$SELECTED_ATTEMPT_RUN_ID" "$MODEL_PATH" \
+"$PYTHON_BIN" - "$OFFICIAL_DIR/official_eval.json" "$RUN_ID" "$SELECTED_ATTEMPT_RUN_ID" "$MODEL_PATH" \
   "$RETURN_CODE" "$START_TS" "$END_TS" "$HARBOR_RESULT" "$HARBOR_SCORE" \
   "$OFFICIAL_DIR/tinker_cost_estimate.json" "$TARGET_BENCHMARK" "$DGB_BENCHMARK_ID" \
   "$HARBOR_DATASET" "$HARBOR_AGENT" "$HARBOR_AGENT_CONFIG_PROFILE" \

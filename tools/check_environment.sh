@@ -17,6 +17,8 @@ echo "harbor ok"
 echo "== Script syntax =="
 bash -n \
   runner/run_session.sh \
+  runner/lib/kimi_code_harness.sh \
+  runner/lib/codex_harness.sh \
   runner/run_official_eval.sh \
   runner/workspace_template/pipeline/run_chain.sh \
   runner/workspace_template/pipeline/train.sh \
