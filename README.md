@@ -242,10 +242,11 @@ build the runtime image and use the Docker wrapper:
 ```bash
 docker build --network=host \
   --build-arg CLAUDE_CODE_VERSION=2.1.197 \
+  --build-arg CODEX_CLI_VERSION=0.142.5 \
   --build-arg HTTP_PROXY=http://127.0.0.1:7890 \
   --build-arg HTTPS_PROXY=http://127.0.0.1:7890 \
   -f docker/rsibench-runtime.Dockerfile \
-  -t rsibench-runtime:ubuntu24-claude-2.1.197 \
+  -t rsibench-runtime:ubuntu24-claude-2.1.197-codex-0.142.5 \
   docker
 
 bash tools/run_session_in_docker.sh
@@ -258,9 +259,10 @@ container view while preventing access to host directories that are not mounted,
 such as external archive folders. Keep `artifacts/` fresh before starting a new
 isolated run if old run records should not be visible to the data agent.
 
-The image includes Claude Code `2.1.197` by default and reuses the repository
-`.venv` through the mount, so the container should use an Ubuntu 24.04-compatible
-host `.venv`. Override `RSIBENCH_DOCKER_IMAGE` to use a different runtime image.
+The image includes Claude Code `2.1.197` and Codex CLI `0.142.5` by default and
+reuses the repository `.venv` through the mount, so the container should use an
+Ubuntu 24.04-compatible host `.venv`. Override `RSIBENCH_DOCKER_IMAGE` to use a
+different runtime image.
 Omit the proxy build args when the host does not expose a local proxy on port
 `7890`.
 

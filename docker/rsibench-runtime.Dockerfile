@@ -1,6 +1,7 @@
 FROM ubuntu:24.04
 
 ARG CLAUDE_CODE_VERSION=2.1.197
+ARG CODEX_CLI_VERSION=0.142.5
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
@@ -34,5 +35,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+RUN npm install -g "@openai/codex@${CODEX_CLI_VERSION}"
 
 WORKDIR /data/RSIBench-Data

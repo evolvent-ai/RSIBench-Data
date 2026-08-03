@@ -8,7 +8,7 @@ cd "$REPO_ROOT"
 source "$REPO_ROOT/runner/lib/load_env.sh"
 load_rsibench_data_env "$REPO_ROOT/.env" preserve
 
-: "${RSIBENCH_DOCKER_IMAGE:=rsibench-runtime:ubuntu24-claude-2.1.197}"
+: "${RSIBENCH_DOCKER_IMAGE:=rsibench-runtime:ubuntu24-claude-2.1.197-codex-0.142.5}"
 : "${RSIBENCH_DOCKER_REPO_MOUNT:=/data/RSIBench-Data}"
 : "${RSIBENCH_DOCKER_NETWORK:=host}"
 : "${RSIBENCH_DOCKER_REMOVE:=1}"
@@ -28,6 +28,7 @@ Common configuration:
 Build default image:
   docker build --network=host \
     --build-arg CLAUDE_CODE_VERSION=2.1.197 \
+    --build-arg CODEX_CLI_VERSION=0.142.5 \
     --build-arg HTTP_PROXY=http://127.0.0.1:7890 \
     --build-arg HTTPS_PROXY=http://127.0.0.1:7890 \
     -f docker/rsibench-runtime.Dockerfile \
@@ -54,6 +55,7 @@ Docker image not found: $RSIBENCH_DOCKER_IMAGE
 Build it with:
   docker build --network=host \
     --build-arg CLAUDE_CODE_VERSION=2.1.197 \
+    --build-arg CODEX_CLI_VERSION=0.142.5 \
     --build-arg HTTP_PROXY=http://127.0.0.1:7890 \
     --build-arg HTTPS_PROXY=http://127.0.0.1:7890 \
     -f docker/rsibench-runtime.Dockerfile \
