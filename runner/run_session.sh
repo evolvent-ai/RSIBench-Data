@@ -644,7 +644,8 @@ unset_empty_claude_env_overrides() {
     CLAUDE_CODE_SUBAGENT_MODEL \
     ENABLE_TOOL_SEARCH \
     CLAUDE_CODE_AUTO_COMPACT_WINDOW \
-    CLAUDE_CODE_EFFORT_LEVEL; do
+    CLAUDE_CODE_EFFORT_LEVEL \
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC; do
     if [ -v "$key" ] && [ -z "${!key}" ]; then
       unset "$key"
     fi
