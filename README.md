@@ -256,8 +256,13 @@ The wrapper mounts `/data/RSIBench-Data` to the same path inside the container,
 loads `.env`, and then runs `bash runner/run_session.sh` in the container. This
 keeps the runner, data-agent CLI, Tinker calls, and official eval in one
 container view while preventing access to host directories that are not mounted,
-such as external archive folders. Keep `artifacts/` fresh before starting a new
-isolated run if old run records should not be visible to the data agent.
+such as external archive folders. By default it also hides the repo-local
+`archived_artifacts/` directory with a container-only tmpfs mount, then archives
+the completed `RUN_ID` from `artifacts/runs/` into that host directory after the
+container exits. Set `RSIBENCH_DOCKER_HIDE_ARCHIVE=0` to expose that directory to
+the container, or `RSIBENCH_DOCKER_AUTO_ARCHIVE=0` to leave completed runs in
+`artifacts/runs/`. Keep `artifacts/` fresh before starting a new isolated run if
+old active run records should not be visible to the data agent.
 
 The image includes Claude Code `2.1.197` and Codex CLI `0.142.5` by default and
 reuses the repository `.venv` through the mount, so the container should use an

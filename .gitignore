@@ -8,6 +8,7 @@ __pycache__/
 .coverage
 htmlcov/
 artifacts/
+archived_artifacts/
 outputs/
 jobs/
 results/
