@@ -12,6 +12,8 @@ load_rsibench_data_env "$REPO_ROOT/.env" preserve
 : "${RSIBENCH_DOCKER_REPO_MOUNT:=/data/RSIBench-Data}"
 : "${RSIBENCH_DOCKER_NETWORK:=host}"
 : "${RSIBENCH_DOCKER_REMOVE:=1}"
+: "${RSIBENCH_DOCKER_ARCHIVE_DIR:=$REPO_ROOT/archived_artifacts}"
+: "${RSIBENCH_DOCKER_ARCHIVE_MOUNT:=$RSIBENCH_DOCKER_REPO_MOUNT/archived_artifacts}"
 
 if [ "${1:-}" = "--help" ]; then
   cat <<EOF_HELP
@@ -24,6 +26,7 @@ Common configuration:
   RSIBENCH_DOCKER_IMAGE=$RSIBENCH_DOCKER_IMAGE
   RSIBENCH_DOCKER_NETWORK=$RSIBENCH_DOCKER_NETWORK
   RSIBENCH_DOCKER_REMOVE=$RSIBENCH_DOCKER_REMOVE
+  RSIBENCH_DOCKER_ARCHIVE_DIR=$RSIBENCH_DOCKER_ARCHIVE_DIR
 
 Build default image:
   docker build --network=host \
@@ -67,8 +70,10 @@ fi
 
 if [ "$#" -gt 0 ]; then
   CONTAINER_COMMAND=("$@")
+  DEFAULT_SESSION_COMMAND=0
 else
   CONTAINER_COMMAND=(bash runner/run_session.sh)
+  DEFAULT_SESSION_COMMAND=1
 fi
 
 DOCKER_RM_ARGS=()
@@ -85,6 +90,8 @@ ENV_FILE_ARGS=()
 if [ -f "$REPO_ROOT/.env" ]; then
   ENV_FILE_ARGS=(--env-file "$REPO_ROOT/.env")
 fi
+
+ARCHIVE_MOUNT_ARGS=(--tmpfs "$RSIBENCH_DOCKER_ARCHIVE_MOUNT:rw,nosuid,nodev,noexec,size=64m")
 
 PASSTHROUGH_ENV=(
   RUN_ID
@@ -122,12 +129,48 @@ for key in "${PASSTHROUGH_ENV[@]}"; do
   fi
 done
 
-exec docker run \
+set +e
+docker run \
   "${DOCKER_RM_ARGS[@]}" \
   "${DOCKER_NETWORK_ARGS[@]}" \
   -v "$REPO_ROOT:$RSIBENCH_DOCKER_REPO_MOUNT" \
+  "${ARCHIVE_MOUNT_ARGS[@]}" \
   -w "$RSIBENCH_DOCKER_REPO_MOUNT" \
   "${ENV_FILE_ARGS[@]}" \
   "${DOCKER_ENV_ARGS[@]}" \
   "$RSIBENCH_DOCKER_IMAGE" \
   "${CONTAINER_COMMAND[@]}"
+DOCKER_RC="$?"
+set -e
+
+if [ "$DEFAULT_SESSION_COMMAND" = "1" ] && [ -n "${RUN_ID:-}" ]; then
+  ARCHIVE_STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+  ARCHIVE_TARGET="$RSIBENCH_DOCKER_ARCHIVE_DIR/${RUN_ID}__${ARCHIVE_STAMP}__rc${DOCKER_RC}"
+  mkdir -p "$ARCHIVE_TARGET/runs"
+  shopt -s nullglob
+  ARCHIVED_ANY=0
+  for path in "$REPO_ROOT/artifacts/runs/$RUN_ID" "$REPO_ROOT/artifacts/runs/$RUN_ID"-*; do
+    if [ -e "$path" ]; then
+      mv "$path" "$ARCHIVE_TARGET/runs/$(basename "$path")"
+      ARCHIVED_ANY=1
+    fi
+  done
+  shopt -u nullglob
+  if [ "$ARCHIVED_ANY" = "1" ]; then
+    cat > "$ARCHIVE_TARGET/archive_metadata.json" <<EOF_ARCHIVE
+{
+  "run_id": "$RUN_ID",
+  "docker_rc": $DOCKER_RC,
+  "archived_at_utc": "$ARCHIVE_STAMP",
+  "source_runs_root": "$REPO_ROOT/artifacts/runs",
+  "archive_target": "$ARCHIVE_TARGET"
+}
+EOF_ARCHIVE
+    echo "Archived Docker run artifacts to $ARCHIVE_TARGET" >&2
+  else
+    rmdir "$ARCHIVE_TARGET/runs" "$ARCHIVE_TARGET" 2>/dev/null || true
+    echo "No artifacts found to archive for RUN_ID=$RUN_ID" >&2
+  fi
+fi
+
+exit "$DOCKER_RC"
