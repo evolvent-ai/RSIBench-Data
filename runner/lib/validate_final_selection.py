@@ -101,6 +101,10 @@ def validate_attempt_selection(workspace: Path, budget_state: Path, attempt_id: 
             f"attempt did not complete successfully: {attempt_id} "
             f"status={status} return_code={return_code}"
         )
+    if iteration.get("evaluation_scope") == "subset":
+        raise ValueError(
+            f"diagnostic subset attempt cannot be submitted as final: {attempt_id}"
+        )
     attempt_run_id = iteration.get("attempt_run_id")
     if not isinstance(attempt_run_id, str) or not attempt_run_id:
         raise ValueError(f"completed attempt is missing attempt_run_id: {attempt_id}")

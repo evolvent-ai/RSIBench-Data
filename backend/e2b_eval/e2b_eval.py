@@ -39,11 +39,17 @@ TINKER_PROXY_MAX_CONTEXT_TOKENS = 65536
 TINKER_PROXY_MAX_TOKENS = 4096
 
 
-def build_dataset_config(harbor_dataset: str, n_tasks: int) -> DatasetConfig:
+def build_dataset_config(
+    harbor_dataset: str,
+    n_tasks: int,
+    task_ids: list[str] | None = None,
+) -> DatasetConfig:
     dataset_path = Path(harbor_dataset).expanduser()
+    selected_n_tasks = len(task_ids) if task_ids is not None else n_tasks
+    kwargs = {"task_names": task_ids, "n_tasks": selected_n_tasks}
     if dataset_path.exists():
-        return DatasetConfig(path=dataset_path, n_tasks=n_tasks)
-    return DatasetConfig(name=harbor_dataset, n_tasks=n_tasks)
+        return DatasetConfig(path=dataset_path, **kwargs)
+    return DatasetConfig(name=harbor_dataset, **kwargs)
 
 
 def write_mini_swe_config(path: Path, api_base: str, step_limit: int = OFFICIAL_STEP_LIMIT) -> Path:
@@ -145,6 +151,7 @@ def build_job_config(
     n_attempts: int = 1,
     step_limit: int = OFFICIAL_STEP_LIMIT,
     access_key: str | None = None,
+    task_ids: list[str] | None = None,
 ) -> JobConfig:
     """E2B JobConfig whose agent talks to the proxy sandbox."""
     agent_config = build_agent_config(
@@ -163,7 +170,7 @@ def build_job_config(
         n_concurrent_trials=n_concurrent,
         quiet=True,
         agents=[agent_config],
-        datasets=[build_dataset_config(harbor_dataset, n_tasks)],
+        datasets=[build_dataset_config(harbor_dataset, n_tasks, task_ids)],
         environment=EnvironmentConfig(type=EnvironmentType.E2B, delete=True),
     )
 
@@ -229,6 +236,7 @@ async def run_e2b_eval(
     step_limit: int = OFFICIAL_STEP_LIMIT,
     proxy_timeout_sec: int = e2b_proxy_manager.DEFAULT_TIMEOUT_SEC,
     proxy_backend: str = e2b_proxy_manager.PROXY_BACKEND_AUTO,
+    task_ids: list[str] | None = None,
 ) -> tuple[EvalScores, str]:
     """Run a full eval; returns (scores, proxy_url). Proxy sandbox is always cleaned up."""
     jobs_dir = Path(jobs_dir)
@@ -258,6 +266,7 @@ async def run_e2b_eval(
             n_attempts=n_attempts,
             step_limit=step_limit,
             access_key=access_key,
+            task_ids=task_ids,
         )
         job = await Job.create(cfg)
         result = await job.run()

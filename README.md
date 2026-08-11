@@ -466,6 +466,7 @@ The generated agent workspace exposes four commands:
 timer.sh
 budget_status.sh
 run_attempt.sh <attempt_id>
+run_attempt.sh <attempt_id> --task-ids-file <json_path>
 final_submit.sh <attempt_id>
 ```
 
@@ -473,6 +474,12 @@ final_submit.sh <attempt_id>
 - `budget_status.sh` reports committed attempt cost plus the estimate for any
   active attempt.
 - `run_attempt.sh` validates, trains, and evaluates one candidate dataset.
+- `run_attempt.sh ... --task-ids-file <json_path>` evaluates only the listed
+  Harbor task names. Omitting the option preserves the full configured eval.
+- Before training, `run_attempt.sh` takes a short budget-state lock and records
+  an active owner reservation. The default owner is `default`; orchestrators can
+  set `DGB_ATTEMPT_OWNER` so different workers run concurrently while each owner
+  remains limited to one active attempt.
 - `final_submit.sh` selects the checkpoint that official final evaluation will
   reuse.
 
@@ -483,11 +490,30 @@ Each attempt must contain:
 ```text
 attempts/<attempt_id>/train_messages.jsonl
 attempts/<attempt_id>/run_config.json   # optional
+attempts/<attempt_id>/eval_task_ids.json # optional JSON list for subset eval
 ```
 
 `train_messages.jsonl` is JSONL. Every line is a JSON object with a `messages`
 list containing at least one user message and one trainable assistant message.
 Assistant messages are trainable unless `"loss": false` is set.
+
+To run a diagnostic subset while keeping the same training pipeline, write a
+non-empty JSON list of Harbor task names and pass it explicitly:
+
+```bash
+bash run_attempt.sh <attempt_id> \
+  --task-ids-file attempts/<attempt_id>/eval_task_ids.json
+```
+
+Without `--task-ids-file`, `run_attempt.sh` evaluates the full configured task
+set exactly as before. Subset attempts record `evaluation_scope=subset` and the
+selected IDs in `budget_state.json` so external agents can distinguish their
+scores from full-eval scores. Subset attempts are excluded from `best_attempt`
+and cannot be selected by `final_submit.sh`.
+
+The reservation records the preflight training-cost estimate. State admission
+and completion updates use `runner_state/budget_state.lock` plus atomic JSON
+replacement, so concurrent owners cannot overwrite one another's iterations.
 
 Before real Tinker training starts, `run_attempt.sh` executes the same runtime
 check as `tools/check_environment.sh`. Missing packages or API keys therefore

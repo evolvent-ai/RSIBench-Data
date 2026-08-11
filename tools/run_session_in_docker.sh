@@ -96,7 +96,11 @@ ARCHIVE_MOUNT_ARGS=(--tmpfs "$RSIBENCH_DOCKER_ARCHIVE_MOUNT:rw,nosuid,nodev,noex
 PASSTHROUGH_ENV=(
   RUN_ID
   DATA_AGENT_HARNESS
+  DATA_AGENT_COMMAND
   DATA_AGENT_MODEL
+  DATA_AGENT_ROLL_BASE_URL
+  DATA_AGENT_ROLL_API_KEY
+  DATA_AGENT_ROLL_MODEL
   TARGET_MODEL
   TARGET_BENCHMARK
   WALL_TIME_BUDGET_SEC
@@ -121,7 +125,7 @@ PASSTHROUGH_ENV=(
 )
 
 DOCKER_ENV_ARGS=(
-  -e "PATH=/data/RSIBench-Data/.venv/bin:/root/.local/bin:/usr/local/bin:/usr/bin:/bin"
+  -e "PATH=$RSIBENCH_DOCKER_REPO_MOUNT/.venv/bin:/root/.local/bin:/usr/local/bin:/usr/bin:/bin"
 )
 for key in "${PASSTHROUGH_ENV[@]}"; do
   if [ -v "$key" ]; then

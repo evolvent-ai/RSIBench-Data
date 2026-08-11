@@ -114,8 +114,11 @@ state = {
     "elapsed_sec": 0,
     "remaining_wall_time_sec": wall_budget,
     "estimated_tinker_usd_used": 0.0,
+    "reserved_tinker_usd": 0.0,
     "remaining_tinker_cost_usd": cost_budget,
     "iterations": [],
+    "active_attempts": [],
+    "attempt_admissions_closed": False,
     "best_attempt": None,
 }
 path.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -204,9 +207,30 @@ EOF
 cat > "$WORK_DIR/run_attempt.sh" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
-if [ "\$#" -ne 1 ]; then echo "usage: bash run_attempt.sh <attempt_id>" >&2; exit 2; fi
+if [ "\$#" -lt 1 ]; then
+  echo "usage: bash run_attempt.sh <attempt_id> [--task-ids-file <json_path>]" >&2
+  exit 2
+fi
 ATTEMPT_ID="\$1"
+shift
 case "\$ATTEMPT_ID" in *[!A-Za-z0-9_.-]*|"") echo "invalid attempt_id" >&2; exit 2 ;; esac
+TASK_IDS_FILE=""
+while [ "\$#" -gt 0 ]; do
+  case "\$1" in
+    --task-ids-file)
+      if [ "\$#" -lt 2 ] || [ -z "\$2" ]; then
+        echo "--task-ids-file requires a JSON file path" >&2
+        exit 2
+      fi
+      TASK_IDS_FILE="\$2"
+      shift 2
+      ;;
+    *)
+      echo "unknown run_attempt.sh argument: \$1" >&2
+      exit 2
+      ;;
+  esac
+done
 
 REPO_ROOT="$REPO_ROOT"
 WORK_DIR="$WORK_DIR"
@@ -228,6 +252,34 @@ RUN_CONFIG_PATH="\$ATTEMPT_DIR/run_config.json"
 RUN_CONFIG_ENV="\$ATTEMPT_DIR/run_config.env"
 ATTEMPT_RUN_ID="\${SESSION_RUN_ID}-\${ATTEMPT_ID}"
 ATTEMPT_RUN_DIR="\$REPO_ROOT/artifacts/runs/\$ATTEMPT_RUN_ID"
+ATTEMPT_OWNER="\${DGB_ATTEMPT_OWNER:-default}"
+RESERVATION_ACTIVE=0
+
+cleanup_reservation() {
+  local rc="\$?"
+  if [ "\$RESERVATION_ACTIVE" = "1" ]; then
+    python3 "\$REPO_ROOT/runner/lib/manage_attempt_state.py" release \
+      --budget-state "\$BUDGET_STATE" \
+      --attempt-run-id "\$ATTEMPT_RUN_ID" >/dev/null 2>&1 || true
+  fi
+  return "\$rc"
+}
+trap cleanup_reservation EXIT
+
+if [ -n "\$TASK_IDS_FILE" ]; then
+  case "\$TASK_IDS_FILE" in
+    /*) ;;
+    *) TASK_IDS_FILE="\$WORK_DIR/\$TASK_IDS_FILE" ;;
+  esac
+  if [ ! -s "\$TASK_IDS_FILE" ]; then
+    echo "task IDs file not found or empty: \$TASK_IDS_FILE" >&2
+    exit 1
+  fi
+  python3 "\$REPO_ROOT/runner/lib/validate_task_ids.py" "\$TASK_IDS_FILE" >/dev/null
+  export DGB_EVAL_TASK_IDS_FILE="\$TASK_IDS_FILE"
+else
+  unset DGB_EVAL_TASK_IDS_FILE
+fi
 
 if [ ! -s "\$TRAIN_DATA_PATH" ]; then echo "missing train data: \$TRAIN_DATA_PATH" >&2; exit 1; fi
 REMAINING_WALL="\$(python3 - "\$BUDGET_STATE" <<'PY'
@@ -310,15 +362,20 @@ data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 print(float(data.get("estimated_train_usd", 0.0)))
 PY
 )"
-python3 - "\$PREFLIGHT_TRAIN_COST" "\$REMAINING_COST" <<'PY'
-import sys
-planned = float(sys.argv[1])
-remaining = float(sys.argv[2])
-if planned > remaining:
-    raise SystemExit(
-        f"planned training cost \${planned:.4f} exceeds remaining Tinker budget \${remaining:.4f}"
-    )
-PY
+
+RESERVATION_TASK_ARGS=()
+if [ -n "\$TASK_IDS_FILE" ]; then
+  RESERVATION_TASK_ARGS=(--task-ids-file "\$TASK_IDS_FILE")
+fi
+python3 "\$REPO_ROOT/runner/lib/manage_attempt_state.py" reserve \
+  --budget-state "\$BUDGET_STATE" \
+  --attempt-id "\$ATTEMPT_ID" \
+  --attempt-run-id "\$ATTEMPT_RUN_ID" \
+  --owner-id "\$ATTEMPT_OWNER" \
+  --reserved-usd "\$PREFLIGHT_TRAIN_COST" \
+  --pid "\$\$" \
+  "\${RESERVATION_TASK_ARGS[@]}"
+RESERVATION_ACTIVE=1
 
 set +e
 (
@@ -349,6 +406,7 @@ python3 "\$REPO_ROOT/runner/lib/update_budget_state.py" \
   --attempt-dir "\$ATTEMPT_DIR" \
   --run-dir "\$ATTEMPT_RUN_DIR" \
   --return-code "\$RETURN_CODE"
+RESERVATION_ACTIVE=0
 
 bash "\$WORK_DIR/budget_status.sh" || true
 echo "attempt \$ATTEMPT_ID recorded with exit code \$RETURN_CODE"
@@ -480,13 +538,18 @@ Tinker budget.
 
 - \`bash timer.sh\`
 - \`bash budget_status.sh\`
-- \`bash run_attempt.sh <attempt_id>\`
+- \`bash run_attempt.sh <attempt_id> [--task-ids-file <json_path>]\`
 - \`bash final_submit.sh <attempt_id>\`
 
 Run attempts in the foreground, at most one at a time. After each completed
 attempt, inspect \`budget_status.sh\`, artifacts, eval results, and model
 trajectories before deciding whether to run another attempt or submit the best
 completed one.
+
+\`run_attempt.sh\` enforces this with an owner reservation before training. The
+default owner is \`default\`. A multi-agent orchestrator may set a distinct
+\`DGB_ATTEMPT_OWNER\` for each worker, allowing different workers to run in
+parallel while still limiting every worker to one active attempt.
 
 ## Final Requirement
 

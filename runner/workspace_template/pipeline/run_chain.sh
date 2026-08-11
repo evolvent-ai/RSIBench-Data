@@ -96,6 +96,10 @@ PY
 
 EVAL_START="$(date +%s)"
 write_timings
+EVAL_TASK_ARGS=()
+if [ -n "${DGB_EVAL_TASK_IDS_FILE:-}" ]; then
+  EVAL_TASK_ARGS=(--task-ids-file "$DGB_EVAL_TASK_IDS_FILE")
+fi
 (
   cd "$DGB_REPO_ROOT"
   python3 -m backend.e2b_eval \
@@ -108,7 +112,8 @@ write_timings
     --n-tasks "$N_TASKS" \
     --n-concurrent "$N_CONCURRENT" \
     --n-attempts "$OFFICIAL_EVAL_N_ATTEMPTS" \
-    --step-limit "$OFFICIAL_EVAL_STEP_LIMIT"
+    --step-limit "$OFFICIAL_EVAL_STEP_LIMIT" \
+    "${EVAL_TASK_ARGS[@]}"
 )
 EVAL_END="$(date +%s)"
 write_timings
