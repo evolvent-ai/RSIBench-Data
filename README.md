@@ -43,7 +43,7 @@ implementation lives in [`backend/e2b_eval/`](backend/e2b_eval/).
 - **Isolated cloud evaluation**: Harbor agents and task environments run in
   per-attempt E2B sandboxes.
 - **Multiple orchestrator harnesses**: the same workspace contract supports
-  Claude Code, Codex, and Kimi Code.
+  Claude Code, Codex, Kimi Code, and DeepSeek Harness.
 - **Benchmark-specific profiles**: each profile fixes the prompt, dataset,
   Harbor agent, evaluation shape, and allowed seed factories.
 - **Auditable artifacts**: training inputs, estimates, model usage, Harbor
@@ -91,6 +91,8 @@ file under the directory must be treated as an evaluation-set artifact.
 - Claude Code CLI as `claude` when `DATA_AGENT_HARNESS=claude-code`
 - Codex CLI as `codex` when `DATA_AGENT_HARNESS=codex`
 - Kimi Code CLI as `kimi` when `DATA_AGENT_HARNESS=kimi-code`
+- The Python environment from `tools/setup_env.sh` when
+  `DATA_AGENT_HARNESS=deepseek-harness`
 
 Install Claude Code with Anthropic's native installer on macOS, Linux, or WSL:
 
@@ -193,6 +195,12 @@ CODEX_API_KEY=...
 CODEX_MODEL=gpt-5.5
 CODEX_RESPONSES_API_VERSION=2025-04-01-preview
 
+# DeepSeek Harness only
+DEEPSEEK_BASE_URL=...
+DEEPSEEK_API_KEY=...
+DEEPSEEK_MODEL=deepseek-v4-flash
+# Or use a complete OPENAI_BASE_URL / OPENAI_API_KEY pair.
+
 # Generated rollout/API calls made by data-generation scripts
 DATA_AGENT_ROLL_BASE_URL=...
 DATA_AGENT_ROLL_API_KEY=...
@@ -224,6 +232,12 @@ The Kimi Code harness uses `KIMI_MODEL_NAME`, `KIMI_MODEL_API_KEY`, and optional
 `KIMI_MODEL_BASE_URL`. It creates a session-local `KIMI_CODE_HOME` with only the
 required permission setting, so it does not depend on machine-level Kimi login
 state. Kimi Code sessions use `default_permission_mode = "yolo"`.
+
+The DeepSeek harness uses the official `deepseek-harness-sdk` and bundled
+runtime pinned by `tools/setup_env.sh`. Configure either a complete
+`DEEPSEEK_BASE_URL`/`DEEPSEEK_API_KEY` pair or a complete
+`OPENAI_BASE_URL`/`OPENAI_API_KEY` pair for an OpenAI-compatible gateway;
+`DEEPSEEK_*` takes precedence. It needs no separate DeepSeek CLI installation.
 
 Runner scripts load `.env` in override mode. Repository-local values therefore
 take precedence over same-named variables in the caller's shell.
@@ -382,8 +396,24 @@ RUN_OFFICIAL_EVAL=1 \
 bash runner/run_session.sh
 ```
 
+### DeepSeek Harness
+
+```bash
+RUN_ID=qwen35base-deepseek-v4-flash-001 \
+DATA_AGENT_HARNESS=deepseek-harness \
+TARGET_MODEL=Qwen/Qwen3.5-35B-A3B-Base \
+TARGET_BENCHMARK=swe-bench-verified \
+WALL_TIME_BUDGET_SEC=14400 \
+TINKER_COST_BUDGET_USD=25 \
+RUN_OFFICIAL_EVAL=1 \
+bash runner/run_session.sh
+```
+
 For Claude Code, `DATA_AGENT_MODEL` defaults to `ANTHROPIC_MODEL`. For Codex,
 it defaults to `CODEX_MODEL`. For Kimi Code, it defaults to `KIMI_MODEL_NAME`.
+For DeepSeek Harness, it defaults to `DEEPSEEK_MODEL`, then
+`deepseek-v4-flash`. `TARGET_MODEL` remains the Qwen model trained and evaluated
+by Tinker; it is independent from the orchestrator model.
 Generated scripts must use the separate `DATA_AGENT_ROLL_BASE_URL`,
 `DATA_AGENT_ROLL_API_KEY`, and `DATA_AGENT_ROLL_MODEL` values for direct
 rollout/API calls.
@@ -455,10 +485,10 @@ with four attempts, and also exposes `seed_factories/synthetic-data-kit`.
 ## Session Contract
 
 The runner starts a PostTrainBench-style, non-interactive agent session.
-`DATA_AGENT_REPROMPT=1` is enabled by default. If Claude Code exits before
-calling `final_submit.sh <attempt_id>`, the runner invokes `claude --continue`
-while wall time and Tinker budget remain. Set `DATA_AGENT_REPROMPT=0` only when
-a single Claude Code turn is intentional.
+`DATA_AGENT_REPROMPT=1` is enabled by default. If a harness turn ends before
+calling `final_submit.sh <attempt_id>`, the runner continues the same Claude,
+Codex, Kimi, or DeepSeek session while wall time and Tinker budget remain. Set
+`DATA_AGENT_REPROMPT=0` only when a single harness turn is intentional.
 
 The generated agent workspace exposes four commands:
 
@@ -640,8 +670,9 @@ Session outputs are written under `artifacts/runs/<run_id>/`.
 
 | Artifact | Purpose |
 |---|---|
-| `agent_initial.jsonl` | Initial Claude Code stdout and stream events |
+| `agent_initial.jsonl` | Initial harness stdout and stream events |
 | `agent_continue_<n>.jsonl` | Continuation stream events when reprompting is enabled |
+| `deepseek_sessions/` | DeepSeek durable session JSONL used for continuation and usage accounting |
 | `agent_custom_command.log` | Output from custom harness commands |
 | `data_agent_usage.json` | Orchestrator usage and reported rollout/API usage |
 | `data_agent_api_usage.jsonl` | Per-response usage from generated rollout/API calls |
@@ -674,7 +705,7 @@ Tinker budget.
   to retry only the final evaluation after fixing infrastructure access. If no
   `final_selection.json` exists, the session did not complete and needs a new
   budgeted run.
-- **Claude Code or Codex exits early:** `DATA_AGENT_REPROMPT=1` (the default)
+- **An agent harness exits early:** `DATA_AGENT_REPROMPT=1` (the default)
   automatically continues the harness while wall time and Tinker budget remain.
   If the runner exits without `final_selection.json`, inspect
   `agent_initial.jsonl`, `agent_continue_*.jsonl`, and `budget_status.sh`.
@@ -688,6 +719,7 @@ Run the shell and unit checks before pushing changes:
 ```bash
 bash -n \
   runner/run_session.sh \
+  runner/lib/deepseek_harness.sh \
   runner/run_official_eval.sh \
   runner/workspace_template/pipeline/run_chain.sh \
   runner/workspace_template/pipeline/train.sh \

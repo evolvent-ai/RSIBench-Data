@@ -8,17 +8,19 @@ cd "$REPO_ROOT"
 source "$REPO_ROOT/runner/lib/load_env.sh"
 load_rsibench_data_env "$REPO_ROOT/.env" override
 
-: "${DATA_AGENT_HARNESS:?set DATA_AGENT_HARNESS, for example claude-code, codex, or kimi-code}"
+: "${DATA_AGENT_HARNESS:?set DATA_AGENT_HARNESS, for example claude-code, codex, kimi-code, or deepseek-harness}"
 if [ -z "${DATA_AGENT_MODEL:-}" ]; then
   if [ "$DATA_AGENT_HARNESS" = "codex" ] && [ -n "${CODEX_MODEL:-}" ]; then
     DATA_AGENT_MODEL="$CODEX_MODEL"
   elif [ "$DATA_AGENT_HARNESS" = "kimi-code" ] && [ -n "${KIMI_MODEL_NAME:-}" ]; then
     DATA_AGENT_MODEL="$KIMI_MODEL_NAME"
+  elif [ "$DATA_AGENT_HARNESS" = "deepseek-harness" ]; then
+    DATA_AGENT_MODEL="${DEEPSEEK_MODEL:-deepseek-v4-flash}"
   elif [ -n "${ANTHROPIC_MODEL:-}" ]; then
     DATA_AGENT_MODEL="$ANTHROPIC_MODEL"
   fi
 fi
-: "${DATA_AGENT_MODEL:?set DATA_AGENT_MODEL, or set ANTHROPIC_MODEL for claude-code / CODEX_MODEL for codex / KIMI_MODEL_NAME for kimi-code in .env}"
+: "${DATA_AGENT_MODEL:?set DATA_AGENT_MODEL, or the harness-specific model variable in .env}"
 : "${DATA_AGENT_ROLL_BASE_URL:?set DATA_AGENT_ROLL_BASE_URL for generated rollout/API calls}"
 : "${DATA_AGENT_ROLL_API_KEY:?set DATA_AGENT_ROLL_API_KEY for generated rollout/API calls}"
 : "${DATA_AGENT_ROLL_MODEL:?set DATA_AGENT_ROLL_MODEL for generated rollout/API calls}"
@@ -85,6 +87,8 @@ if [ "$DATA_AGENT_HARNESS" = "codex" ]; then
   DATA_AGENT_ORCHESTRATOR_USAGE_LINE="The runner records Codex orchestrator usage in:"
 elif [ "$DATA_AGENT_HARNESS" = "kimi-code" ]; then
   DATA_AGENT_ORCHESTRATOR_USAGE_LINE="The runner records Kimi Code orchestrator usage in:"
+elif [ "$DATA_AGENT_HARNESS" = "deepseek-harness" ]; then
+  DATA_AGENT_ORCHESTRATOR_USAGE_LINE="The runner records DeepSeek Harness orchestrator usage in:"
 fi
 
 if [ ! -f "$BUDGET_STATE" ]; then
@@ -204,6 +208,9 @@ EOF
 cat > "$WORK_DIR/run_attempt.sh" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
+source "$REPO_ROOT/runner/lib/load_env.sh"
+load_rsibench_data_env "$REPO_ROOT/.env" override
+
 if [ "\$#" -ne 1 ]; then echo "usage: bash run_attempt.sh <attempt_id>" >&2; exit 2; fi
 ATTEMPT_ID="\$1"
 case "\$ATTEMPT_ID" in *[!A-Za-z0-9_.-]*|"") echo "invalid attempt_id" >&2; exit 2 ;; esac
@@ -757,6 +764,10 @@ elif [ "$DATA_AGENT_HARNESS" = "kimi-code" ]; then
   # shellcheck disable=SC1091
   source "$REPO_ROOT/runner/lib/kimi_code_harness.sh"
   run_kimi_code_harness
+elif [ "$DATA_AGENT_HARNESS" = "deepseek-harness" ]; then
+  # shellcheck disable=SC1091
+  source "$REPO_ROOT/runner/lib/deepseek_harness.sh"
+  run_deepseek_harness
 else
   echo "unsupported DATA_AGENT_HARNESS=$DATA_AGENT_HARNESS; set DATA_AGENT_COMMAND for a custom harness" >&2
   exit 1

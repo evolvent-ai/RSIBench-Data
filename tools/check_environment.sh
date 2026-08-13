@@ -17,6 +17,7 @@ echo "harbor ok"
 echo "== Script syntax =="
 bash -n \
   runner/run_session.sh \
+  runner/lib/deepseek_harness.sh \
   runner/lib/kimi_code_harness.sh \
   runner/lib/codex_harness.sh \
   runner/run_official_eval.sh \
@@ -35,6 +36,7 @@ python3 -m py_compile \
   runner/lib/audit_agent_tamper.py \
   runner/lib/benchmark_spec.py \
   runner/lib/claude_usage_client.py \
+  runner/lib/deepseek_harness_driver.py \
   runner/lib/check_runtime_environment.py \
   runner/lib/env_loader.py \
   runner/lib/validate_final_selection.py \

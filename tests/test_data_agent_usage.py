@@ -157,6 +157,82 @@ class DataAgentUsageTest(unittest.TestCase):
         self.assertEqual(summary["num_turn_completed"], 1)
         self.assertEqual(summary["source_files"], ["agent_initial.jsonl"])
 
+    def test_deepseek_usage_uses_committed_assistant_messages_only(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            session = Path(tmp)
+            log = session / "deepseek_sessions" / "data-agent.jsonl"
+            log.parent.mkdir(parents=True)
+            write_jsonl(
+                log,
+                [
+                    {
+                        "type": "assistant/chunk",
+                        "data": {"chunk": {"type": "usage", "usage": {"inputTokens": 999}}},
+                    },
+                    {
+                        "type": "assistant/message",
+                        "data": {
+                            "message": {"source": {"model": "deepseek-v4-flash"}},
+                            "usage": {
+                                "inputTokens": 10,
+                                "outputTokens": 20,
+                                "cacheReadTokens": 30,
+                                "cacheWriteTokens": 40,
+                                "reasoningTokens": 5,
+                            },
+                        },
+                    },
+                ],
+            )
+
+            summary = self.module.summarize_deepseek_harness(session)
+
+        self.assertEqual(summary["input_tokens"], 10)
+        self.assertEqual(summary["cache_creation_input_tokens"], 40)
+        self.assertEqual(summary["cache_read_input_tokens"], 30)
+        self.assertEqual(summary["output_tokens"], 20)
+        self.assertEqual(summary["reasoning_output_tokens"], 5)
+        self.assertEqual(summary["total_tokens"], 100)
+        self.assertEqual(summary["num_assistant_messages"], 1)
+        self.assertEqual(summary["source_files"], ["deepseek_sessions/data-agent.jsonl"])
+
+    def test_deepseek_usage_includes_metered_compaction_once(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            session = Path(tmp)
+            log = session / "deepseek_sessions" / "data-agent.jsonl"
+            log.parent.mkdir(parents=True)
+            write_jsonl(
+                log,
+                [
+                    {
+                        "type": "compaction/summary",
+                        "data": {
+                            "llmStreamCall": True,
+                            "model": "deepseek-v4-flash",
+                            "usage": {
+                                "inputTokens": 10,
+                                "outputTokens": 4,
+                                "cacheReadTokens": 3,
+                                "reasoningTokens": 2,
+                            },
+                        },
+                    },
+                    {
+                        "type": "compaction/summary",
+                        "data": {"model": "deepseek-v4-flash", "usage": {"inputTokens": 999}},
+                    },
+                ],
+            )
+
+            summary = self.module.summarize_deepseek_harness(session)
+
+        self.assertEqual(summary["input_tokens"], 10)
+        self.assertEqual(summary["cache_read_input_tokens"], 3)
+        self.assertEqual(summary["output_tokens"], 4)
+        self.assertEqual(summary["reasoning_output_tokens"], 2)
+        self.assertEqual(summary["total_tokens"], 17)
+        self.assertEqual(summary["num_compaction_calls"], 1)
+
     def test_cli_writes_expected_sections_without_total_rollup(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             session = Path(tmp)
