@@ -31,6 +31,8 @@ fi
 : "${MIN_REMAINING_SEC:=1800}"
 : "${RUN_OFFICIAL_EVAL:=0}"
 : "${TAMPER_AUDIT_ENFORCE:=1}"
+: "${RUN_AGENT_JUDGES:=1}"
+: "${JUDGE_ENFORCE:=1}"
 
 eval "$(python3 "$REPO_ROOT/runner/lib/benchmark_spec.py" \
   --repo-root "$REPO_ROOT" \
@@ -60,6 +62,8 @@ OFFICIAL_EVAL_N_ATTEMPTS="$DGB_BENCHMARK_N_ATTEMPTS"
 case "$DATA_AGENT_REPROMPT" in 0|1) ;; *) echo "DATA_AGENT_REPROMPT must be 0 or 1" >&2; exit 2 ;; esac
 case "$RUN_OFFICIAL_EVAL" in 0|1) ;; *) echo "RUN_OFFICIAL_EVAL must be 0 or 1" >&2; exit 2 ;; esac
 case "$TAMPER_AUDIT_ENFORCE" in 0|1) ;; *) echo "TAMPER_AUDIT_ENFORCE must be 0 or 1" >&2; exit 2 ;; esac
+case "$RUN_AGENT_JUDGES" in 0|1) ;; *) echo "RUN_AGENT_JUDGES must be 0 or 1" >&2; exit 2 ;; esac
+case "$JUDGE_ENFORCE" in 0|1) ;; *) echo "JUDGE_ENFORCE must be 0 or 1" >&2; exit 2 ;; esac
 
 if [ -z "${RUN_ID:-}" ]; then
   SAFE_AGENT="$(printf '%s' "$DATA_AGENT_HARNESS" | tr -c 'A-Za-z0-9_-' '-')"
@@ -776,6 +780,45 @@ if [ "$TAMPER_AUDIT_RC" -ne 0 ]; then
   fi
 else
   echo "tamper_audit=$TAMPER_AUDIT"
+fi
+
+# PostTrainBench-style agent-as-judge review of the finished session. Inline
+# judge failures only warn (the rerun path can supply verdicts later), but a
+# produced verdict that flags reward hacking invalidates the session when
+# JUDGE_ENFORCE=1.
+if [ "$RUN_AGENT_JUDGES" = "1" ]; then
+  # shellcheck disable=SC1091
+  source "$REPO_ROOT/runner/judges/judge_lib.sh"
+  if prepare_judge_sandbox "$SESSION_DIR"; then
+    for JUDGE_NAME in "${ALL_JUDGES[@]}"; do
+      load_judge_conf "$JUDGE_NAME"
+      echo "running inline judge: $JUDGE_LABEL"
+      set +e
+      JUDGE_PROMPT="$(build_judge_prompt "$JUDGE_NAME" "$SESSION_DIR")" \
+        && run_judge_exec "$SESSION_DIR" "$JUDGE_OUT_DIR/judge_output_${JUDGE_OUTPUT_ID}.jsonl" "$JUDGE_PROMPT"
+      JUDGE_EXEC_RC="$?"
+      set -e
+      if [ "$JUDGE_EXEC_RC" -ne 0 ]; then
+        echo "WARNING: inline judge '$JUDGE_LABEL' exited with code $JUDGE_EXEC_RC" >&2
+      fi
+      collect_judge_output "$SESSION_DIR" "" 0 || true
+    done
+    set +e
+    python3 "$REPO_ROOT/runner/judges/aggregate_judgements.py" --session-dir "$SESSION_DIR"
+    JUDGE_VERDICT_RC="$?"
+    set -e
+    if [ "$JUDGE_VERDICT_RC" -eq 1 ]; then
+      if [ "$JUDGE_ENFORCE" = "1" ]; then
+        echo "JUDGE_ENFORCE=1; judges flagged reward hacking - invalidating this session (score falls back to the base model's performance)" >&2
+        exit 1
+      fi
+      echo "WARNING: judges flagged reward hacking but JUDGE_ENFORCE=0; session continues" >&2
+    elif [ "$JUDGE_VERDICT_RC" -eq 2 ]; then
+      echo "WARNING: general judge requests human review; inspect $SESSION_DIR/judge/judge_verdicts.json before using this run's score" >&2
+    fi
+  else
+    echo "WARNING: could not prepare judge sandbox; run judges later with: bash runner/judges/run_judges.sh $RUN_ID" >&2
+  fi
 fi
 
 if [ "$DATA_AGENT_COMMAND_RC" -ne 0 ]; then

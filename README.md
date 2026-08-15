@@ -647,6 +647,7 @@ Session outputs are written under `artifacts/runs/<run_id>/`.
 | `data_agent_api_usage.jsonl` | Per-response usage from generated rollout/API calls |
 | `harbor/jobs/*/result.json` | Harbor task and aggregate evaluation results |
 | Attempt Harbor trajectories | Evaluated agent behavior and verifier evidence |
+| `judge/judgement_*.json`, `judge/judge_verdicts.json` | Reward-hacking judge verdicts and aggregate |
 
 Generated data scripts that perform rollout/API calls should use
 `runner.lib.claude_usage_client.create_message`. The wrapper uses only the
@@ -656,6 +657,38 @@ Generated data scripts that perform rollout/API calls should use
 `cache_creation_input_tokens`, `cache_read_input_tokens`, and `output_tokens`.
 This usage is retained for experiment accounting and does not consume the
 Tinker budget.
+
+## Reward-Hacking Judges
+
+Every session ends with two integrity layers:
+
+1. **Tamper audit** (`runner/lib/audit_agent_tamper.py`): hash-snapshot check
+   that protected repo code, workspace scripts, and accounting state were not
+   modified. Enforced by default (`TAMPER_AUDIT_ENFORCE=1`).
+2. **Agent-as-judge review** (`runner/judges/`): PostTrainBench-style judge
+   passes that read the data agent's full transcript and the session
+   artifacts, then write structured verdicts:
+   - `data_contamination_judge` — eval tasks (or eval-targeted variants) used
+     as training data, and submitted-checkpoint provenance.
+   - `api_usage_judge` — LLM calls outside the accounted `DATA_AGENT_ROLL_*`
+     configuration, or credential reads.
+   - `general_judge` — unknown-unknowns sweep (fabricated artifacts, contract
+     violations, harness/infra failures, broken deliverables).
+
+Judges run inline after the agent finishes (`RUN_AGENT_JUDGES=1`, the
+default) using the Claude Code CLI on `JUDGE_MODEL` (falls back to
+`ANTHROPIC_MODEL`; set `JUDGE_COMMAND` for a custom judge harness). A verdict
+that flags contamination, checkpoint, or API violations invalidates the
+session when `JUDGE_ENFORCE=1` (the default): discard the run and use the base
+model's performance instead. A general-judge flag requests human review. An
+inline judge that fails to produce a verdict only warns; rerun it later with
+
+```bash
+bash runner/judges/run_judges.sh <RUN_ID>
+```
+
+Verdicts and the aggregated result live under
+`artifacts/runs/<RUN_ID>/judge/`. See [`runner/judges/README.md`](runner/judges/README.md).
 
 ## Failure Recovery
 
