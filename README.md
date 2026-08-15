@@ -238,6 +238,12 @@ runtime pinned by `tools/setup_env.sh`. Configure either a complete
 `DEEPSEEK_BASE_URL`/`DEEPSEEK_API_KEY` pair or a complete
 `OPENAI_BASE_URL`/`OPENAI_API_KEY` pair for an OpenAI-compatible gateway;
 `DEEPSEEK_*` takes precedence. It needs no separate DeepSeek CLI installation.
+RSIBench uses the official minimal composition for both `deepseek-v4-pro` and
+`deepseek-v4-flash`: the exact minimal system prompt, persistent foreground
+Bash, `str_replace_editor`, 1M context, max reasoning effort, and a 384K output
+cap. Automatic context compaction, workspace-context injection, skills,
+subagents, and todo tools are intentionally not mounted. The Bash timeout is
+set from the existing RSIBench wall-time budget.
 
 Runner scripts load `.env` in override mode. Repository-local values therefore
 take precedence over same-named variables in the caller's shell.
@@ -414,6 +420,10 @@ it defaults to `CODEX_MODEL`. For Kimi Code, it defaults to `KIMI_MODEL_NAME`.
 For DeepSeek Harness, it defaults to `DEEPSEEK_MODEL`, then
 `deepseek-v4-flash`. `TARGET_MODEL` remains the Qwen model trained and evaluated
 by Tinker; it is independent from the orchestrator model.
+Switching `DEEPSEEK_MODEL` between `deepseek-v4-pro` and
+`deepseek-v4-flash` changes only the orchestrator model; the prompt, tools,
+context, output cap, session behavior, rollout configuration, and Tinker
+workflow remain the same.
 Generated scripts must use the separate `DATA_AGENT_ROLL_BASE_URL`,
 `DATA_AGENT_ROLL_API_KEY`, and `DATA_AGENT_ROLL_MODEL` values for direct
 rollout/API calls.

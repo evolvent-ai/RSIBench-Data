@@ -87,6 +87,17 @@ class DeepSeekHarnessDriverTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "OPENAI_BASE_URL and OPENAI_API_KEY"):
             self.module.resolve_connection({"OPENAI_BASE_URL": "https://example.test/v1"})
 
+    def test_connection_accepts_openai_compatible_fallback_pair(self) -> None:
+        self.assertEqual(
+            self.module.resolve_connection(
+                {
+                    "OPENAI_BASE_URL": "https://gateway.example/v1",
+                    "OPENAI_API_KEY": "gateway-key",
+                }
+            ),
+            ("https://gateway.example/v1", "gateway-key"),
+        )
+
     def test_max_tokens_initial_recovers_in_same_runtime_and_session(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -141,6 +152,12 @@ class DeepSeekHarnessDriverTest(unittest.TestCase):
             self.assertEqual(rc, 0)
             self.assertEqual(len(FakeHarness.instances), 1)
             harness = FakeHarness.instances[0]
+            self.assertEqual(harness.options["max_tokens"], 384_000)
+            self.assertEqual(
+                harness.options["env"]["DSH_SYSTEM_PROMPT"],
+                "You are a helpful software engineer assistant.",
+            )
+            self.assertEqual(harness.options["env"]["DSH_BASH_TIMEOUT_MS"], "86400000")
             self.assertEqual(harness.start_session_calls, ["data-agent"])
             assert harness.session is not None
             self.assertEqual(len(harness.session.prompts), 2)
@@ -150,16 +167,23 @@ class DeepSeekHarnessDriverTest(unittest.TestCase):
             self.assertTrue((session_dir / "agent_initial.jsonl").is_file())
             self.assertTrue((session_dir / "agent_continue_1.jsonl").is_file())
 
-    def test_cordis_has_long_bash_and_context_management(self) -> None:
+    def test_cordis_matches_official_minimal_shape(self) -> None:
         path = Path(__file__).resolve().parents[1] / "runner" / "lib" / "deepseek_harness.cordis.yml"
         content = path.read_text(encoding="utf-8")
-        self.assertIn("timeoutMs: !!js Number(process.env.DSH_BASH_TIMEOUT_MS)", content)
-        self.assertIn("maxTimeoutMs: !!js Number(process.env.DSH_BASH_TIMEOUT_MS)", content)
-        self.assertIn("id: deepseek-v4-flash\n        contextWindow: 128000", content)
-        self.assertIn("id: deepseek-v4-pro\n        contextWindow: 128000", content)
-        self.assertIn("@deepseek-ai/dsh-token-meter", content)
-        self.assertIn("@deepseek-ai/dsh-compaction-tool-result-pruner", content)
-        self.assertIn("@deepseek-ai/dsh-compaction-basic", content)
+        self.assertIn("reasoningEffort: max", content)
+        self.assertIn("maxTokens: 384000", content)
+        self.assertIn("defaultContextWindow: 1000000", content)
+        self.assertIn("id: deepseek-v4-flash\n        contextWindow: 1000000", content)
+        self.assertIn("id: deepseek-v4-pro\n        contextWindow: 1000000", content)
+        self.assertIn("@deepseek-ai/dsh-tool-bash-persistent", content)
+        self.assertIn("@deepseek-ai/dsh-tool-str-replace-editor", content)
+        self.assertIn("includeHarnessIdentity: false", content)
+        self.assertIn("includeRuntimeContext: false", content)
+        self.assertIn("persona: !!js process.env.DSH_SYSTEM_PROMPT ?? 'You are a helpful software engineer assistant.'", content)
+        self.assertIn("compression: none", content)
+        self.assertNotIn("@deepseek-ai/dsh-bash-local", content)
+        self.assertNotIn("@deepseek-ai/dsh-tool-fs", content)
+        self.assertNotIn("@deepseek-ai/dsh-compaction", content)
         self.assertNotIn("@deepseek-ai/dsh-tool-subagent", content)
         self.assertNotIn("@deepseek-ai/dsh-tool-todo", content)
 

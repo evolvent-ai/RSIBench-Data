@@ -1,4 +1,6 @@
-# Unattended coding-agent composition for the official DeepSeek Harness SDK.
+# RSIBench-Data deployment of the official DeepSeek Harness minimal agent.
+# The experiment prompt remains the user message; this file only selects the
+# provider, tools, workspace, and session runtime.
 
 - id: sdk-jsonrpc-server
   name: '@deepseek-ai/dsh-sdk-jsonrpc-server'
@@ -8,70 +10,75 @@
 - id: llm-deepseek
   name: '@deepseek-ai/dsh-llm-deepseek'
   config:
+    apiKeyEnv: DEEPSEEK_API_KEY
     thinking: enabled
     reasoningEffort: max
+    maxTokens: 384000
+    defaultContextWindow: 1000000
+    streamIdleTimeoutMs: 172800000
     models:
       - id: deepseek-v4-pro
-        contextWindow: 128000
+        contextWindow: 1000000
+        maxTokens: 384000
       - id: deepseek-v4-flash
-        contextWindow: 128000
+        contextWindow: 1000000
+        maxTokens: 384000
+
+- id: sandbox
+  name: '@deepseek-ai/dsh-sandbox-local'
+
+- id: sandbox-policy
+  name: '@deepseek-ai/dsh-sandbox-policy'
+  config:
+    mode: danger-full-access
+    workspaceRoot: !!js process.env.DSH_CWD ?? process.cwd()
 
 - id: subprocess
   name: '@deepseek-ai/dsh-subprocess-local'
 
-- id: bash
-  name: '@deepseek-ai/dsh-bash-local'
-  config:
-    cwd: !!js process.env.DSH_CWD ?? process.cwd()
-    timeoutMs: !!js Number(process.env.DSH_BASH_TIMEOUT_MS)
-    maxTimeoutMs: !!js Number(process.env.DSH_BASH_TIMEOUT_MS)
+- id: pty
+  name: '@deepseek-ai/dsh-terminal'
 
-- id: agent-spine
-  name: '@deepseek-ai/dsh-agent-spine-demo'
+- id: terminal-bash
+  name: '@deepseek-ai/dsh-terminal-bash'
   config:
-    dshHome: !!js process.env.DSH_HOME
-    persona: You are a coding agent.
-    workspaceContext: false
-    skills:
-      enabled: false
-    toolBash:
-      enableRunInBackground: false
-    toolJobs: false
-
-- id: sessions
-  name: '@deepseek-ai/dsh-session-persistence-jsonl'
-  config:
-    root: !!js process.env.DSH_SESSION_ROOT
-    compression: none
-
-- id: session-checkpoints
-  name: '@deepseek-ai/dsh-session-checkpoint-policy'
+    timeoutMs: !!js Number(process.env.DSH_BASH_TIMEOUT_MS ?? 300000)
 
 - id: fs-local
   name: '@deepseek-ai/dsh-fs-local'
   config:
     cwd: !!js process.env.DSH_CWD ?? process.cwd()
 
-- id: fs-observation-policy
-  name: '@deepseek-ai/dsh-fs-observation-policy'
-
-- id: tool-fs
-  name: '@deepseek-ai/dsh-tool-fs'
-
-- id: token-meter
-  name: '@deepseek-ai/dsh-token-meter'
-
-- id: tool-result-pruner
-  name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+- id: agent-spine
+  name: '@deepseek-ai/dsh-agent-spine-demo'
   config:
-    thresholdChars: 8192
-    headChars: 4096
-    tailChars: 1024
+    includeHarnessIdentity: false
+    includeRuntimeContext: false
+    persona: !!js process.env.DSH_SYSTEM_PROMPT ?? 'You are a helpful software engineer assistant.'
+    workspaceContext: false
+    skills:
+      enabled: false
+    toolBash: false
+    toolJobs: false
 
-- id: compaction-basic
-  name: '@deepseek-ai/dsh-compaction-basic'
+- id: persistent-bash
+  name: '@deepseek-ai/dsh-tool-bash-persistent'
   config:
-    thresholdRatio: 0.8
-    retainRatio: 0.16
-    maxTokens: 8192
-    compactionRetries: 1
+    timeoutMs: !!js Number(process.env.DSH_BASH_TIMEOUT_MS ?? 300000)
+    description: |-
+      Run commands in a persistent bash shell in the foreground.
+      * State persists across command calls and continuation turns.
+      * Keep run_attempt.sh and training/evaluation commands active until they return.
+      * Do not use &, nohup, disown, setsid, watcher scripts, or job tools.
+      * Check the exit code and inspect the resulting artifacts before continuing.
+
+- id: str-replace-editor
+  name: '@deepseek-ai/dsh-tool-str-replace-editor'
+  config:
+    maxOutputChars: 16000
+
+- id: sessions
+  name: '@deepseek-ai/dsh-session-persistence-jsonl'
+  config:
+    root: !!js process.env.DSH_SESSION_ROOT ?? './.sessions'
+    compression: none

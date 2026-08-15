@@ -20,6 +20,9 @@ CONTINUE_PROMPT = """Continue the same RSIBench-Data Tinker run. You have not su
 
 Do not background run_attempt.sh with nohup, &, disown, setsid, watcher scripts, or task/waiter mechanisms. Run at most one attempt at a time in the foreground as bash run_attempt.sh <attempt_id>, keep the command active until it returns, then inspect budget_status.sh and artifacts. If an attempt is already running, wait for it to finish instead of launching a duplicate. If a completed best attempt exists and remaining wall time is under one hour, immediately run bash final_submit.sh <best_attempt_id>. In the final two hours, do not launch a heavier or speculative attempt over a completed best; only run a new attempt if the measured ETA plus a 30-minute submit buffer fits. Finish by running bash final_submit.sh <attempt_id> before budget is exhausted."""
 
+MINIMAL_SYSTEM_PROMPT = "You are a helpful software engineer assistant."
+MAX_OUTPUT_TOKENS = 384_000
+
 
 class WallTimeExpired(RuntimeError):
     pass
@@ -154,6 +157,7 @@ def run_harness(args: argparse.Namespace, harness_class: Any | None = None) -> i
     harness_options: dict[str, Any] = {
         "provider": "deepseek-official",
         "model": args.model,
+        "max_tokens": MAX_OUTPUT_TOKENS,
         "cwd": str(args.workspace.resolve()),
         "session_root": str(args.session_root.resolve()),
         "cordis": str(args.cordis.resolve()),
@@ -161,7 +165,7 @@ def run_harness(args: argparse.Namespace, harness_class: Any | None = None) -> i
         "api_key": api_key,
         "env": {
             "DSH_HOME": str(args.dsh_home.resolve()),
-            "DSH_AGENTS_HOME": str((args.dsh_home / "agents").resolve()),
+            "DSH_SYSTEM_PROMPT": MINIMAL_SYSTEM_PROMPT,
             "DSH_BASH_TIMEOUT_MS": str(args.wall_time_budget_sec * 1000),
         },
         "shutdown_timeout_seconds": 30.0,
