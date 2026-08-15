@@ -16,6 +16,7 @@ uv pip install \
   'harbor @ git+https://github.com/harbor-framework/harbor.git@4c66aa603faf6bd565d9c4e7cb29d0a6fb25e961' \
   e2b \
   openai \
+  'deepseek-harness-sdk==0.1.0rc6' \
   socksio \
   'swebench>=4.1.0' \
   'harbor-swebench-multilingual-adapter @ git+https://github.com/harbor-framework/harbor.git#subdirectory=adapters/swebench_multilingual'

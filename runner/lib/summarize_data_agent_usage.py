@@ -50,6 +50,9 @@ def main() -> int:
     kimi_usage = summarize_kimi_code(session_dir)
     if kimi_usage["num_usage_records"]:
         summary["kimi_code_orchestrator_usage"] = kimi_usage
+    deepseek_usage = summarize_deepseek_harness(session_dir)
+    if deepseek_usage["num_assistant_messages"] or deepseek_usage["num_compaction_calls"]:
+        summary["deepseek_harness_orchestrator_usage"] = deepseek_usage
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(output)
@@ -231,6 +234,73 @@ def summarize_kimi_code(session_dir: Path) -> dict[str, Any]:
         "by_model": by_model,
     }
 
+
+def summarize_deepseek_harness(session_dir: Path) -> dict[str, Any]:
+    totals = {
+        **empty_usage(),
+        "reasoning_output_tokens": 0,
+    }
+    by_model: dict[str, dict[str, int]] = {}
+    source_files: list[str] = []
+    files_without_usage_events: list[str] = []
+    num_assistant_messages = 0
+    num_compaction_calls = 0
+
+    session_root = session_dir / "deepseek_sessions"
+    paths = sorted(session_root.rglob("*.jsonl")) if session_root.exists() else []
+    for path in paths:
+        usage_events_in_file = 0
+        for item in iter_jsonl(path):
+            if not isinstance(item, dict):
+                continue
+            data = item.get("data")
+            if not isinstance(data, dict):
+                continue
+            usage = data.get("usage")
+            if item.get("type") == "assistant/message":
+                if not isinstance(usage, dict):
+                    continue
+                message = data.get("message")
+                source = message.get("source") if isinstance(message, dict) else None
+                model = string_value(source.get("model")) if isinstance(source, dict) else None
+                num_assistant_messages += 1
+            elif item.get("type") == "compaction/summary" and data.get("llmStreamCall") is True:
+                model = string_value(data.get("model"))
+                num_compaction_calls += 1
+                if not isinstance(usage, dict):
+                    continue
+            else:
+                continue
+
+            counts = deepseek_usage_counts(usage)
+            add_usage(totals, counts)
+            totals["reasoning_output_tokens"] += counts["reasoning_output_tokens"]
+            usage_events_in_file += 1
+
+            if model:
+                model_totals = by_model.setdefault(
+                    model,
+                    {**empty_usage(), "reasoning_output_tokens": 0},
+                )
+                add_usage(model_totals, counts)
+                model_totals["reasoning_output_tokens"] += counts["reasoning_output_tokens"]
+
+        relative = relative_path(path, session_dir)
+        if usage_events_in_file:
+            source_files.append(relative)
+        else:
+            files_without_usage_events.append(relative)
+
+    return {
+        **totals,
+        "total_tokens": total_tokens(totals),
+        "num_assistant_messages": num_assistant_messages,
+        "num_compaction_calls": num_compaction_calls,
+        "source_files": source_files,
+        "files_without_usage_events": files_without_usage_events,
+        "by_model": by_model,
+    }
+
 def claude_log_paths(session_dir: Path) -> list[Path]:
     paths = []
     initial = session_dir / "agent_initial.jsonl"
@@ -281,6 +351,16 @@ def kimi_usage_counts(value: Any) -> dict[str, int]:
         "cache_read_input_tokens": int_or_zero(value.get("inputCacheRead"))
         + int_or_zero(value.get("input_cache_read")),
         "output_tokens": int_or_zero(value.get("output")) + int_or_zero(value.get("output_tokens")),
+    }
+
+
+def deepseek_usage_counts(value: dict[str, Any]) -> dict[str, int]:
+    return {
+        "input_tokens": int_or_zero(value.get("inputTokens")),
+        "cache_creation_input_tokens": int_or_zero(value.get("cacheWriteTokens")),
+        "cache_read_input_tokens": int_or_zero(value.get("cacheReadTokens")),
+        "output_tokens": int_or_zero(value.get("outputTokens")),
+        "reasoning_output_tokens": int_or_zero(value.get("reasoningTokens")),
     }
 
 
