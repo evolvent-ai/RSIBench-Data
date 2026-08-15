@@ -167,7 +167,7 @@ class DeepSeekHarnessDriverTest(unittest.TestCase):
             self.assertTrue((session_dir / "agent_initial.jsonl").is_file())
             self.assertTrue((session_dir / "agent_continue_1.jsonl").is_file())
 
-    def test_cordis_matches_official_minimal_shape(self) -> None:
+    def test_cordis_matches_minimal_shape_with_long_session_compaction(self) -> None:
         path = Path(__file__).resolve().parents[1] / "runner" / "lib" / "deepseek_harness.cordis.yml"
         content = path.read_text(encoding="utf-8")
         self.assertIn("reasoningEffort: max", content)
@@ -177,13 +177,19 @@ class DeepSeekHarnessDriverTest(unittest.TestCase):
         self.assertIn("id: deepseek-v4-pro\n        contextWindow: 1000000", content)
         self.assertIn("@deepseek-ai/dsh-tool-bash-persistent", content)
         self.assertIn("@deepseek-ai/dsh-tool-str-replace-editor", content)
+        self.assertIn("@deepseek-ai/dsh-token-meter", content)
+        self.assertIn("@deepseek-ai/dsh-compaction-basic", content)
+        self.assertIn("thresholdRatio: 0.8", content)
+        self.assertIn("retainRatio: 0.16", content)
+        self.assertIn("maxTokens: 8192", content)
+        self.assertIn("compactionRetries: 1", content)
         self.assertIn("includeHarnessIdentity: false", content)
         self.assertIn("includeRuntimeContext: false", content)
         self.assertIn("persona: !!js process.env.DSH_SYSTEM_PROMPT ?? 'You are a helpful software engineer assistant.'", content)
         self.assertIn("compression: none", content)
         self.assertNotIn("@deepseek-ai/dsh-bash-local", content)
         self.assertNotIn("@deepseek-ai/dsh-tool-fs", content)
-        self.assertNotIn("@deepseek-ai/dsh-compaction", content)
+        self.assertNotIn("@deepseek-ai/dsh-compaction-tool-result-pruner", content)
         self.assertNotIn("@deepseek-ai/dsh-tool-subagent", content)
         self.assertNotIn("@deepseek-ai/dsh-tool-todo", content)
 

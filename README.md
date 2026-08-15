@@ -241,9 +241,11 @@ runtime pinned by `tools/setup_env.sh`. Configure either a complete
 RSIBench uses the official minimal composition for both `deepseek-v4-pro` and
 `deepseek-v4-flash`: the exact minimal system prompt, persistent foreground
 Bash, `str_replace_editor`, 1M context, max reasoning effort, and a 384K output
-cap. Automatic context compaction, workspace-context injection, skills,
-subagents, and todo tools are intentionally not mounted. The Bash timeout is
-set from the existing RSIBench wall-time budget.
+cap. The official `token-meter` and `compaction-basic` plugins compact at 80%
+context pressure and retain the newest 16% for long sessions; the tool-result
+pruner is not mounted. Workspace-context injection, skills, subagents, and todo
+tools remain disabled. The Bash timeout is set from the existing RSIBench
+wall-time budget.
 
 Runner scripts load `.env` in override mode. Repository-local values therefore
 take precedence over same-named variables in the caller's shell.

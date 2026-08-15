@@ -82,3 +82,17 @@
   config:
     root: !!js process.env.DSH_SESSION_ROOT ?? './.sessions'
     compression: none
+
+# Keep the minimal two-tool surface, but protect long RSIBench sessions from
+# exhausting the 1M context window. The official defaults retain the newest
+# 16% of the surface and retry once after a proven replacement or overflow.
+- id: token-meter
+  name: '@deepseek-ai/dsh-token-meter'
+
+- id: compaction-basic
+  name: '@deepseek-ai/dsh-compaction-basic'
+  config:
+    thresholdRatio: 0.8
+    retainRatio: 0.16
+    maxTokens: 8192
+    compactionRetries: 1
