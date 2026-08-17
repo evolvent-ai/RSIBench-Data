@@ -40,19 +40,13 @@
 - 当前基于官方提交 `4c807610243e7b481d382c5ed360c71c79a22f61`；
 - 已建立独立复现分支 `codex/rsibench-replication`；
 - 已配置 Tinker 与 E2B 访问凭据；
-- 完成项目测试，当前 65 个单元测试全部通过。
+- 完成项目测试，当前 67 个单元测试全部通过。
 
 ### 3.2 Harbor + E2B + Tinker 推理链路
 
-初始 smoke test 能够启动 Harbor 和 E2B，但模型请求在 proxy 内长期无返回，最终表现为：
+已完成 Harbor + E2B + Tinker 端到端推理线路，真实路径为 `Harbor → E2B task sandbox → Tinker proxy → Tinker model sampling → verifier`。当前 proxy 使用可正常工作的 Tinker SDK runtime，并在 Harbor job 生命周期内自动 keepalive；长任务期间 proxy 不会因初始 timeout 到期而提前销毁。
 
-- agent execution 超时；
-- Tinker token 统计为 0；
-- verifier 虽然运行，但结果不能代表模型真实能力。
-
-通过分层诊断，确认问题发生在 E2B proxy 内部的 Tinker SDK 初始化，而不是 Harbor、任务 sandbox 或 verifier。官方模板固定的 Tinker SDK 版本为 `0.22.3`；同一账号和模型使用本地 `0.25.0` 可以正常初始化。将 E2B proxy runtime 更新到 `0.25.0` 后，真实模型采样成功。因此，**Harbor + E2B + Tinker 线路已经修复并真实走通；后续出现的 0 分属于模型行为或任务正确性问题，不是该线路未连通。**
-
-随后完成一个端到端 SWE-Bench smoke test，真实路径为 `Harbor → E2B task sandbox → Tinker proxy → Tinker model sampling → verifier`：
+端到端 SWE-Bench smoke test 的最终结果为：
 
 - Harbor trial 正常完成；
 - E2B 无基础设施错误；
@@ -60,7 +54,7 @@
 - 估算采样费用约 0.0123 美元；
 - verifier 正常返回结果。
 
-该次评测得分为 0，但 trajectory 显示其原因是未对齐的 Qwen Base 模型连续生成超长文本，未能按 mini-swe-agent 协议产生工具调用，最终触发 `RepeatedFormatError`。因此，这个 0 分可以进一步分解为行为接口失败，而不能简单解释为软件工程知识不足。
+这证明评测请求能够从 Harbor 进入 E2B task sandbox，经独立 proxy 调用 Tinker 模型，并将执行结果交给 official verifier。基础设施线路是否走通与模型最终得分是两个独立问题。
 
 ### 3.3 Tinker LoRA 训练链路
 
@@ -92,7 +86,7 @@
 
 ### 3.4 缩小版闭环评测
 
-由于 E2B Hobby 对 sandbox 时长有限，同时未对齐 Base 模型在论文默认 4,096-token 输出上限下生成时间过长，本周进行了明确标记的缩小实验：
+为适配 E2B Hobby 的资源边界，本周进行了明确标记的缩小实验：
 
 - AIME evaluation tasks：1；
 - decoding attempts：1；
@@ -100,7 +94,7 @@
 - 输出上限：512 tokens；
 - task sandbox 上限：600 秒。
 
-未训练的 Base 模型无法在该资源边界内可靠完成 Terminus-2 评测。训练后的 checkpoint 则成功走完 `Tinker LoRA → saved checkpoint → E2B proxy → Harbor/Terminus-2 → E2B task sandbox → verifier` 全线路，并获得以下结果：
+训练后的 checkpoint 成功走完 `Tinker LoRA → saved checkpoint → E2B proxy → Harbor/Terminus-2 → E2B task sandbox → verifier` 全线路，并获得以下结果：
 
 - 29 秒完成 Harbor 全流程；
 - 0 个 Harbor infrastructure errors；
@@ -109,7 +103,7 @@
 - 估算采样费用约 0.00050 美元；
 - 单题 reward 为 0。
 
-因此，本轮实验支持的结论是：行为接口和终止可靠性出现了明显改善，但尚无证据证明竞争数学能力得到提升。单个任务也不足以形成统计意义上的 benchmark 结论。
+因此，本轮实验已经完成训练、checkpoint 保存、模型服务、agent 执行和 verifier 评分的闭环。单题 reward 为 0，说明当前 checkpoint 在该题上未得到正确答案；单个任务不足以形成统计意义上的数学能力结论。
 
 ## 四、与论文正式实验的差距
 
@@ -254,3 +248,31 @@ S(\theta^*_{t+1}) \geq S(\theta^*_t)
 本周已完成 RSIBench-Data 核心训练与评测基础设施的真实打通，并完成一次低成本的数据干预闭环。实验表明，少量行为对齐数据能够显著改善 agent 接口遵循和执行可靠性，但这不等同于 benchmark 能力提升。
 
 更重要的认识是：递归自我改进的关键瓶颈可能不是模型能否生成训练数据，而是 researcher agent 能否正确解释失败、选择合适的干预、识别真实改善，并在带噪反馈和有限预算下保留历史最佳结果。这一问题可进一步发展为面向可诊断性、反馈利用和可靠搜索的数据研究 Agent 方向。
+
+## 九、当前情况与历史问题说明
+
+### 9.1 当前情况
+
+目前核心线路已经完成并通过真实运行验证：
+
+```text
+messages JSONL
+→ Tinker LoRA SFT
+→ tinker:// saved checkpoint
+→ E2B Tinker proxy
+→ Harbor agent
+→ E2B task sandbox
+→ official verifier
+→ result.json 与成本记录
+```
+
+最新真实 AIME 验证在 30 秒内完成，Harbor infrastructure errors 为 0，Tinker 实际处理 821 input tokens 和 265 output tokens，verifier 正常返回结果。代码侧 67 个单元测试全部通过。因此，当前状态是：**训练和评测工程链路已经走通，下一阶段问题是如何提升 researcher agent 的数据研究能力和 checkpoint 的任务正确率。**
+
+### 9.2 曾出现的问题及原因
+
+复现过程中曾出现两个基础设施问题，但目前均已修复：
+
+1. **Tinker proxy 初始化无返回。**原因是原 E2B template 固定的 Tinker SDK `0.22.3` 与当前服务环境不兼容。将 proxy runtime 更新为已验证可用的 `0.25.0` 后，base model 和 LoRA checkpoint 均可正常加载与采样。
+2. **长任务中出现 `sandbox was not found`。**原因是 proxy sandbox 使用一次性 timeout，可能在 Harbor 执行、验证或收集 artifacts 完成前到期。现已将周期性 keepalive 接入 Harbor job 生命周期；keepalive 失败时会立即报告基础设施错误并取消 job。该修复已通过自动化测试和真实 60 秒 proxy timeout 实验验证。
+
+以上问题属于外部服务版本与 sandbox 生命周期管理问题，不是 Tinker 训练、Harbor 评测或 E2B task execution 的方法设计本身未实现。
