@@ -93,6 +93,13 @@ PY
 # writes harbor result.json under OFFICIAL_DIR/harbor/jobs and the sampling cost
 # to OFFICIAL_DIR/tinker_cost_estimate.json.
 START_TS="$(date +%s)"
+E2B_TIMEOUT_ARGS=()
+if [ -n "${E2B_PROXY_TIMEOUT_SEC:-}" ]; then
+  E2B_TIMEOUT_ARGS+=(--proxy-timeout-sec "$E2B_PROXY_TIMEOUT_SEC")
+fi
+if [ -n "${E2B_TASK_SANDBOX_TIMEOUT_SEC:-}" ]; then
+  E2B_TIMEOUT_ARGS+=(--task-sandbox-timeout-sec "$E2B_TASK_SANDBOX_TIMEOUT_SEC")
+fi
 set +e
 (
   cd "$REPO_ROOT"
@@ -106,7 +113,8 @@ set +e
     --n-tasks "$OFFICIAL_EVAL_N_TASKS" \
     --n-concurrent "$OFFICIAL_EVAL_N_CONCURRENT" \
     --n-attempts "$OFFICIAL_EVAL_N_ATTEMPTS" \
-    --step-limit "$OFFICIAL_EVAL_STEP_LIMIT"
+    --step-limit "$OFFICIAL_EVAL_STEP_LIMIT" \
+    "${E2B_TIMEOUT_ARGS[@]}"
 ) >>"$OFFICIAL_LOG" 2>&1
 RETURN_CODE="$?"
 set -e

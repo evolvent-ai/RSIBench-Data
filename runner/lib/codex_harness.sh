@@ -72,6 +72,13 @@ codex_config_args() {
   printf '%s\0' "${args[@]}"
 }
 
+load_codex_config_args() {
+  CODEX_CONFIG_ARGS=()
+  while IFS= read -r -d '' arg; do
+    CODEX_CONFIG_ARGS+=("$arg")
+  done < <(codex_config_args)
+}
+
 run_codex_exec() {
   local prompt="$1"
   local log_path="$2"
@@ -82,7 +89,7 @@ run_codex_exec() {
   (
     cd "$WORK_DIR"
     export CODEX_HOME="$CODEX_HOME_DIR"
-    mapfile -d '' -t CODEX_CONFIG_ARGS < <(codex_config_args)
+    load_codex_config_args
     if command -v timeout >/dev/null 2>&1; then
       timeout --signal=TERM --kill-after=30s "${limit}s" codex --ask-for-approval never --cd "$WORK_DIR" exec \
         --ignore-user-config --skip-git-repo-check --json --output-last-message "$last_message_path" \
@@ -105,7 +112,7 @@ run_codex_resume() {
   (
     cd "$WORK_DIR"
     export CODEX_HOME="$CODEX_HOME_DIR"
-    mapfile -d '' -t CODEX_CONFIG_ARGS < <(codex_config_args)
+    load_codex_config_args
     if command -v timeout >/dev/null 2>&1; then
       timeout --signal=TERM --kill-after=30s "${limit}s" codex --ask-for-approval never --cd "$WORK_DIR" exec resume \
         --last --ignore-user-config --skip-git-repo-check --json --output-last-message "$last_message_path" \

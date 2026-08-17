@@ -94,6 +94,14 @@ print(mp)
 PY
 )"
 
+E2B_TIMEOUT_ARGS=()
+if [ -n "${E2B_PROXY_TIMEOUT_SEC:-}" ]; then
+  E2B_TIMEOUT_ARGS+=(--proxy-timeout-sec "$E2B_PROXY_TIMEOUT_SEC")
+fi
+if [ -n "${E2B_TASK_SANDBOX_TIMEOUT_SEC:-}" ]; then
+  E2B_TIMEOUT_ARGS+=(--task-sandbox-timeout-sec "$E2B_TASK_SANDBOX_TIMEOUT_SEC")
+fi
+
 EVAL_START="$(date +%s)"
 write_timings
 (
@@ -108,7 +116,8 @@ write_timings
     --n-tasks "$N_TASKS" \
     --n-concurrent "$N_CONCURRENT" \
     --n-attempts "$OFFICIAL_EVAL_N_ATTEMPTS" \
-    --step-limit "$OFFICIAL_EVAL_STEP_LIMIT"
+    --step-limit "$OFFICIAL_EVAL_STEP_LIMIT" \
+    "${E2B_TIMEOUT_ARGS[@]}"
 )
 EVAL_END="$(date +%s)"
 write_timings
