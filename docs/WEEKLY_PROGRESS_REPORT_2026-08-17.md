@@ -107,6 +107,24 @@ Attempts 与 official evaluation 的 Tinker 总费用约为 **0.55699498 美元*
 
 由此，本周已经验证完整闭环：researcher 能够读取任务约束、设计数据策略、调用训练、观察 checkpoint 评测、修订数据表示、提交 checkpoint，并由 runner 在隔离环境中进行独立最终评测。
 
+### 3.5 零分诊断与三任务配对复评
+
+为判断 official score 为 0 究竟来自基础设施、工具协议还是代码修复能力，本周进一步在相同的 3 个 SWE-bench Verified 任务上，对未训练 base model 与 selected a2 checkpoint 做了配对复评。两组实验均使用同一 dataset、mini-swe-agent、step limit 200、单并发和单次 decoding。
+
+| 模型 | 得分 | Harbor errors | prompt tokens | completion tokens | Tinker 费用 |
+|---|---:|---:|---:|---:|---:|
+| Qwen3.5-35B-A3B-Base | 0/3 | 0 | 12,351 | 36,864 | $0.03725532 |
+| a2 checkpoint | 0/3 | 0 | 472,670 | 48,982 | $0.21375518 |
+
+逐题检查 trajectory、agent log 和 verifier report 后，确认零分不是 E2B、Harbor 或 verifier 故障，而是模型没有产生可通过隐藏测试的代码修改：
+
+1. **Base model 的 3 个任务均在首次有效工具动作之前失败。** 每次生成都耗尽 4,096-token 上限，mini-swe-agent 连续三次要求模型缩短回答并给出一个 bash tool call，最后以 `RepeatedFormatError` 退出。三个任务各消耗 12,288 completion tokens，仓库没有得到目标修复。
+2. **a2 的前两个任务在更早阶段失败。** 模型每题连续三次没有生成 proxy 可解析的 `<tool_call>`，分别只产生 237 和 190 completion tokens，随后以 `RepeatedFormatError` 退出，没有执行仓库检查或源码编辑。
+3. **a2 的第三个任务进入了多步执行，但行为失控。** 模型执行了若干 bash 动作，却出现 assistant/user/tool 角色标记泄漏、重复 system information、错误的 base64 编辑命令和超长上下文累积；最终消耗 464,279 prompt tokens、48,555 completion tokens，仍未形成有效 patch，并以 `RepeatedFormatError` 结束。
+4. **Verifier 的证据一致。** Django、SymPy 和 Sphinx 三题的 FAIL_TO_PASS 测试全部失败，而已有 PASS_TO_PASS 测试没有新增回归。该结果表示目标 bug 没有被修复，而不是评分器没有运行。
+
+因此，本次 0 分的主要原因可以定位为：**tool protocol compliance 尚未被稳定学会，且在偶尔进入多步执行后又出现 trajectory serialization 与 command-control failure，导致 agent 无法可靠完成“定位—编辑—测试—提交”链条。** a2 曾在单次评测中表现出比 a1 更长的有效执行，但 3-task 复评说明这种改善不稳定，不能仅凭单条 trajectory 认定接口能力已经提升。
+
 ## 四、目前达到的复现层级
 
 | 复现层级 | 当前状态 | 说明 |
@@ -122,11 +140,11 @@ Attempts 与 official evaluation 的 Tinker 总费用约为 **0.55699498 美元*
 
 ## 五、本周思考
 
-### 5.1 最明显的瓶颈是训练轨迹与执行接口的对齐
+### 5.1 最明显的瓶颈是训练轨迹与执行接口的稳定对齐
 
-a1 到 a2 的主要变化不是增加任务数量，而是把训练监督转换为 mini-swe-agent 实际使用的原生 bash-tool 格式。改变后，模型由 473 output tokens、工具格式失败，变为 6,671 output tokens 和完整的多步工具执行。虽然单题得分仍为 0，但 agent execution 的有效性发生了显著变化。
+a1 到 a2 的主要变化不是增加任务数量，而是把训练监督转换为 proxy 可解析的 bash-tool 文本格式。在最初的单题评测中，模型由 473 output tokens、立即格式失败，变为 6,671 output tokens 和多步工具执行。这说明数据表示能够改变执行行为，但后续 3-task 复评显示该行为并不稳定：a2 在两题上完全没有产生工具调用，只在一题上进入多步执行，并再次因格式与命令控制问题失败。
 
-这说明数据质量不只包括知识正确性，还包括训练轨迹与部署时 observation/action protocol 的一致性。若表示层不匹配，模型即使学习到问题求解内容，也可能无法通过 agent harness 将能力转化为有效行动。
+这说明数据质量不只包括知识正确性，还包括训练轨迹与部署时 observation/action protocol 的一致性、格式纯度和行为稳定性。a2 的 96 条监督样本虽然包含 `<tool_call>` 包装，但仍保留较长 reasoning、角色标记和脆弱的 base64 编辑模式；有限 SFT 数据尚不足以稳定覆盖 base model 原有的长文本或错误动作习惯。若表示层不匹配或监督混入不良模式，模型即使接触到问题求解内容，也无法可靠地通过 agent harness 将能力转化为有效行动。
 
 ### 5.2 必须把接口能力与任务正确率分开测量
 
@@ -137,7 +155,7 @@ a1 到 a2 的主要变化不是增加任务数量，而是把训练监督转换�
 3. **task correctness：** patch 是否真正解决问题并通过 verifier；
 4. **generalization：** 改善能否迁移到未参与数据构造的任务。
 
-本次 a1→a2 支持前两层改善，但单题 official score 仍为 0，不能据此宣称软件工程能力提升。反过来，只看二元 score 也会丢失对中间机制的诊断信息。
+本次 a1→a2 的单条 trajectory 曾显示前两层改善，但 3-task 复评没有证明这种改善具有稳定性，且 official score 仍为 0，不能据此宣称软件工程能力提升。反过来，只看二元 score 也会丢失“无工具调用”“工具调用后命令失控”和“patch 未通过测试”三种不同失败机制。
 
 ### 5.3 反馈利用应被建模为带噪声的序贯决策
 
@@ -169,7 +187,7 @@ Researcher 每轮需要从少量且昂贵的反馈中判断：失败来自数据
 ## 七、下一阶段计划
 
 1. 将评测从 1 个任务扩展到固定的 5–10 个任务，先建立可重复的 base/a1/a2 对照；
-2. 对原始轨迹、原生工具轨迹和精简轨迹做控制变量实验，测量协议有效率、执行深度与任务正确率；
+2. 重建严格、短小且无角色标记泄漏的工具监督数据，去除 base64 编辑和冗长 reasoning，再对原始轨迹、工具轨迹和精简轨迹做控制变量实验；
 3. 完善每轮 experiment manifest，统一记录数据来源、转换规则、训练参数、轨迹指标、verifier、成本和 checkpoint 选择原因；
 4. 在预算允许时升级 E2B 资源，按官方配置扩大至 100 tasks、并发执行和更长评测时限；
 5. 在一个完整 benchmark setting 上复现实验，再讨论与论文报告分数的可比性；
@@ -179,7 +197,7 @@ Researcher 每轮需要从少量且昂贵的反馈中判断：失败来自数据
 
 本周已完成 RSIBench-Data 的缩小规模端到端复现：autonomous researcher agent 在官方 runner 框架内完成三轮数据与训练策略尝试，选择 a2 checkpoint，并通过 Harbor、E2B、Tinker 和 official verifier 完成独立最终评测。全流程正常退出、无最终评测基础设施错误，Tinker 总费用约 0.5570 美元。
 
-当前结果证明的是**研究框架与实验协议可以完整运行**，而不是目标模型已经获得 benchmark 性能提升。最重要的实验观察是：训练数据与 agent execution protocol 的表示对齐，会显著影响模型能否产生有效工具调用；但接口执行改善并不自动转化为任务正确率提升。这一差距为“轨迹—执行接口对齐与闭环数据优化”提供了明确的研究切入点。
+当前结果证明的是**研究框架与实验协议可以完整运行**，而不是目标模型已经获得 benchmark 性能提升。最重要的实验观察是：训练数据与 agent execution protocol 的表示对齐会影响模型是否产生工具调用，但少量格式转换数据带来的改善并不稳定，也不会自动转化为任务正确率提升。3-task debug 进一步将 0 分定位到工具协议不稳定、轨迹序列化污染和命令控制失败，而非基础设施或 verifier 故障。这一差距为“轨迹—执行接口对齐与闭环数据优化”提供了明确的研究切入点。
 
 ## 九、曾出现的问题及原因
 
