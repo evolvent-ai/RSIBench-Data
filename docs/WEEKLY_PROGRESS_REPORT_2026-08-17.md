@@ -50,9 +50,9 @@
 - Tinker token 统计为 0；
 - verifier 虽然运行，但结果不能代表模型真实能力。
 
-通过分层诊断，确认问题发生在 E2B proxy 内部的 Tinker SDK 初始化，而不是 Harbor、任务 sandbox 或 verifier。官方模板固定的 Tinker SDK 版本为 `0.22.3`；同一账号和模型使用本地 `0.25.0` 可以正常初始化。将 E2B proxy runtime 更新到 `0.25.0` 后，真实模型采样成功。
+通过分层诊断，确认问题发生在 E2B proxy 内部的 Tinker SDK 初始化，而不是 Harbor、任务 sandbox 或 verifier。官方模板固定的 Tinker SDK 版本为 `0.22.3`；同一账号和模型使用本地 `0.25.0` 可以正常初始化。将 E2B proxy runtime 更新到 `0.25.0` 后，真实模型采样成功。因此，**Harbor + E2B + Tinker 线路已经修复并真实走通；后续出现的 0 分属于模型行为或任务正确性问题，不是该线路未连通。**
 
-随后完成一个 SWE-Bench smoke test：
+随后完成一个端到端 SWE-Bench smoke test，真实路径为 `Harbor → E2B task sandbox → Tinker proxy → Tinker model sampling → verifier`：
 
 - Harbor trial 正常完成；
 - E2B 无基础设施错误；
@@ -100,7 +100,7 @@
 - 输出上限：512 tokens；
 - task sandbox 上限：600 秒。
 
-未训练的 Base 模型无法在该资源边界内可靠完成 Terminus-2 评测。训练后的 checkpoint 则获得以下结果：
+未训练的 Base 模型无法在该资源边界内可靠完成 Terminus-2 评测。训练后的 checkpoint 则成功走完 `Tinker LoRA → saved checkpoint → E2B proxy → Harbor/Terminus-2 → E2B task sandbox → verifier` 全线路，并获得以下结果：
 
 - 29 秒完成 Harbor 全流程；
 - 0 个 Harbor infrastructure errors；

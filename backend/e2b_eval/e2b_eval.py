@@ -11,6 +11,8 @@ Flow (all verified end-to-end):
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import os
 import secrets
 from dataclasses import dataclass, field
@@ -273,7 +275,56 @@ async def run_e2b_eval(
             task_sandbox_timeout_sec=task_sandbox_timeout_sec,
         )
         job = await Job.create(cfg)
-        result = await job.run()
+        result = await _run_job_with_proxy_keepalive(
+            job,
+            proxy,
+            timeout_sec=proxy_timeout_sec,
+        )
         return extract_scores(result), proxy.url
     finally:
         await e2b_proxy_manager.stop_proxy_sandbox(proxy)
+
+
+async def _run_job_with_proxy_keepalive(
+    job: Any,
+    proxy: e2b_proxy_manager.ProxySandbox,
+    *,
+    timeout_sec: int,
+    keepalive_interval_sec: float | None = None,
+) -> Any:
+    """Run Harbor while refreshing the dedicated proxy sandbox lifetime.
+
+    E2B sandbox timeouts are countdowns. A proxy created with the same timeout
+    as a long task can otherwise disappear while Harbor is still executing,
+    retrying, verifying, or collecting artifacts. The job and keepalive loop
+    are raced so a keepalive failure aborts the job instead of being hidden.
+    """
+    interval = (
+        keepalive_interval_sec
+        if keepalive_interval_sec is not None
+        else max(10.0, min(300.0, timeout_sec / 3))
+    )
+
+    async def _maintain_proxy() -> None:
+        while True:
+            await asyncio.sleep(interval)
+            await e2b_proxy_manager.keepalive(proxy, timeout_sec=timeout_sec)
+
+    job_task = asyncio.create_task(job.run(), name="harbor-job")
+    keepalive_task = asyncio.create_task(_maintain_proxy(), name="proxy-keepalive")
+    tasks = {job_task, keepalive_task}
+    try:
+        done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        if keepalive_task in done:
+            # The loop only terminates by raising; surface that failure and do
+            # not let Harbor continue issuing requests to an expiring proxy.
+            await keepalive_task
+            raise RuntimeError("proxy keepalive loop stopped unexpectedly")
+        return await job_task
+    finally:
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        for task in tasks:
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
