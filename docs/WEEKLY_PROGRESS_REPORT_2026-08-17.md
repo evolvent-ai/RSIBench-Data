@@ -1,278 +1,195 @@
-# 周进展报告：RSIBench-Data 复现与递归自我改进研究思考
+# 周进展报告：RSIBench-Data 端到端复现与研究思考
 
 **汇报人：** Estelle  
 **日期：** 2026 年 8 月 17 日  
-**主题：** RSIBench-Data 的方法理解、工程复现与开题方向探索
+**主题：** RSIBench-Data 的方法理解、缩小规模复现与开题方向探索
 
 ## 一、本周工作目标
 
-本周围绕论文 *RSIBench-Data: Benchmarking Data-Centric Research for Recursive Self-Improvement* 展开，主要目标有三点：
+本周围绕论文 *RSIBench-Data: Benchmarking Data-Centric Research for Recursive Self-Improvement* 开展工作，目标是：
 
-1. 理解论文所定义的 data-centric recursive self-improvement 问题，以及它与一般模型微调、自动调参和端到端自我改进的区别；
-2. 复现论文公开代码中的 Tinker 训练、Harbor 评测和 E2B 隔离执行链路；
-3. 在有限预算下完成一个缩小版闭环，并据此识别可进一步研究的理论与方法问题。
+1. 理解 data-centric recursive self-improvement 的问题定义与理论结构；
+2. 严格沿用官方仓库的 runner、Tinker、Harbor、E2B 和 verifier 链路，完成真实端到端复现；
+3. 在可控预算下运行 autonomous researcher loop，并从运行轨迹中提炼后续研究问题。
 
-## 二、论文方法的理解
+## 二、论文框架与技术路线理解
 
-论文研究的核心并不是“模型直接修改自己的权重”，而是让一个 LLM researcher agent 根据目标模型的失败证据，自主研究下一轮训练数据策略。其基本闭环为：
+论文研究的不是“模型直接修改自己的权重”，而是让一个 researcher agent 根据目标模型的评测表现，自主提出数据策略、生成或筛选训练数据、调用固定训练后端产生 checkpoint，再根据评测反馈修订下一轮策略。
 
 ```text
-研究假设 → 数据合成与验证 → 固定 SFT 训练 → checkpoint 评测
-    ↑                                             ↓
-    └────────────── 评测反馈与策略修订 ──────────────┘
+Researcher agent
+      ↓ 提出数据假设并构造训练集
+Tinker LoRA SFT
+      ↓ 产生 checkpoint
+Harbor agent + E2B sandbox + official verifier
+      ↓ 返回分数、执行轨迹和错误信息
+Researcher agent 修订策略并选择最终 checkpoint
 ```
 
-从理论上看，该系统包含两个学习层次：
+该系统包含两个学习层次：
 
-- 对象层学习：训练数据通过 SFT 改变 target model；
-- 元层学习：researcher agent 根据 checkpoint 反馈改变下一轮数据研究策略。
+- **对象层学习：** 训练数据通过 SFT 改变 target model；
+- **元层学习：** researcher agent 根据 checkpoint 的执行反馈，改变下一轮数据研究策略。
 
-论文真正考察的是第二层，即 agent 能否将模型失败证据转化为有效的数据干预。为隔离这一研究能力，论文固定了 base model、训练后端、serving path、评测环境、verifier、评分协议和资源预算，只允许 agent 在约束范围内改变数据来源、数据表示、验证过滤、curriculum、mixture 以及部分白名单训练配置。
+论文通过固定 base model、训练后端、评测环境、verifier、预算和可修改范围，将主要变量集中在数据策略上。因此，Harbor、E2B 与 Tinker 的组合并非任意堆叠：Harbor 提供统一的任务、agent 和评分接口；E2B 提供相互隔离且可复现的执行环境；Tinker 提供受预算约束的远程训练与 checkpoint sampling。三者共同把“研究策略是否有效”与本地机器差异、执行污染及训练基础设施差异尽量分离。
 
-论文的主实验包含 4 个 frontier researcher agents 与 6 个 benchmarks，共 24 个实验 setting。每个 setting 的名义预算为 16 小时和 500 美元 Tinker 费用。最终结果不仅关注 official score，还分析 first valid、best observed、final attempted 和 selected checkpoint，以衡量 agent 的发现能力、反馈利用能力和 checkpoint 保留能力。
+论文正式实验包含 4 个 frontier researcher agents、6 个 benchmarks，共 24 个 experiment settings。每个 setting 的名义上限为 16 小时和 500 美元 Tinker 费用，并比较 first valid、best observed、final attempted 和 selected checkpoint，以区分发现能力、反馈利用能力与 checkpoint 保留能力。
 
-## 三、本周复现进展
+## 三、本周完成情况
 
-### 3.1 代码与环境
+### 3.1 代码、版本与复现边界
 
-- 已从官方仓库 `https://github.com/evolvent-ai/RSIBench-Data` 获取代码；
-- 本地工作目录为 `/Users/estelle/Documents/ChatGPT/self-evolving`；
-- 当前基于官方提交 `4c807610243e7b481d382c5ed360c71c79a22f61`；
-- 已建立独立复现分支 `codex/rsibench-replication`；
-- 已配置 Tinker 与 E2B 访问凭据；
-- 完成项目测试，当前 67 个单元测试全部通过。
+- 官方来源：`https://github.com/evolvent-ai/RSIBench-Data`；
+- 本地工作目录：`/Users/estelle/Documents/ChatGPT/self-evolving`；
+- 对齐的官方提交：`4c807610243e7b481d382c5ed360c71c79a22f61`；
+- 个人 fork：`https://github.com/Estelle-LH/RSIBench-Data.git`；
+- 独立分支：`codex/rsibench-replication`；
+- 当前 67 个单元测试全部通过；
+- 兼容性修改均保存在个人 fork 中，没有向官方仓库推送。
 
-### 3.2 Harbor + E2B + Tinker 推理链路
+本周完成的是**缩小规模但结构完整的端到端工程复现**。训练、研究循环、checkpoint 选择和 official rerun 均真实执行；由于只评测 1 个 SWE-bench Verified 任务，因此尚不能称为论文规模的结果复现或统计复现。
 
-已完成 Harbor + E2B + Tinker 端到端推理线路，真实路径为 `Harbor → E2B task sandbox → Tinker proxy → Tinker model sampling → verifier`。当前 proxy 使用可正常工作的 Tinker SDK runtime，并在 Harbor job 生命周期内自动 keepalive；长任务期间 proxy 不会因初始 timeout 到期而提前销毁。
+### 3.2 基础链路验证
 
-端到端 SWE-Bench smoke test 的最终结果为：
-
-- Harbor trial 正常完成；
-- E2B 无基础设施错误；
-- Tinker 实际消耗 3,828 input tokens 和 12,288 output tokens；
-- 估算采样费用约 0.0123 美元；
-- verifier 正常返回结果。
-
-这证明评测请求能够从 Harbor 进入 E2B task sandbox，经独立 proxy 调用 Tinker 模型，并将执行结果交给 official verifier。基础设施线路是否走通与模型最终得分是两个独立问题。
-
-### 3.3 Tinker LoRA 训练链路
-
-已完成两次真实训练验证。
-
-第一次使用 1 条样本和 1 个 LoRA step，验证了：
-
-- messages JSONL 能够被正确转换为 Tinker Datum；
-- LoRA checkpoint 可以成功保存；
-- `tinker://.../sampler_weights/...` checkpoint 可以在 E2B proxy 中重新加载和采样。
-
-第二次围绕 AIME 的 Terminus-2 行为接口构造了 8 条原创、非 AIME 的数学训练记录，重点监督：
-
-- 输出合法、简洁的 Terminus-2 JSON；
-- 完成必要的数学推理；
-- 通过单一命令将整数写入 `/app/answer.txt`；
-- 设置 `task_complete=true` 并及时停止。
-
-本次训练配置和结果为：
-
-| 项目 | 结果 |
-|---|---:|
-| 训练样本 | 8 条 |
-| LoRA steps | 24 |
-| 处理训练 tokens | 3,006 |
-| 训练时间 | 171 秒 |
-| 估算训练费用 | 0.00322 美元 |
-| `loss:sum` | 约 139.92 降至 0.74 |
-
-### 3.4 缩小版闭环评测
-
-为适配 E2B Hobby 的资源边界，本周进行了明确标记的缩小实验：
-
-- AIME evaluation tasks：1；
-- decoding attempts：1；
-- agent turns：1；
-- 输出上限：512 tokens；
-- task sandbox 上限：600 秒。
-
-训练后的 checkpoint 成功走完 `Tinker LoRA → saved checkpoint → E2B proxy → Harbor/Terminus-2 → E2B task sandbox → verifier` 全线路，并获得以下结果：
-
-- 29 秒完成 Harbor 全流程；
-- 0 个 Harbor infrastructure errors；
-- 821 input tokens、229 output tokens；
-- verifier 正常运行并返回有效结果；
-- 估算采样费用约 0.00050 美元；
-- 单题 reward 为 0。
-
-因此，本轮实验已经完成训练、checkpoint 保存、模型服务、agent 执行和 verifier 评分的闭环。单题 reward 为 0，说明当前 checkpoint 在该题上未得到正确答案；单个任务不足以形成统计意义上的数学能力结论。
-
-## 四、与论文正式实验的差距
-
-当前工作完成的是基础设施验证和人工驱动的 miniature loop，还不是论文对 autonomous researcher agent 的完整复现。主要差距包括：
-
-1. 当前数据假设和训练集由我人工设计，论文中应由 researcher agent 在 runner 中自主完成；
-2. 当前只进行一个训练 attempt，论文允许 agent 在预算内进行多轮搜索和策略修订；
-3. 当前 AIME 只评测 1 个任务、1 次 decoding，论文使用完整 30 题且每题进行 4 次 decoding；
-4. 当前使用 512-token 缩小输出上限，论文正式配置为 4,096；
-5. 当前没有配置论文所需的独立 researcher API endpoint 和固定 Claude Opus 4.8 rollout endpoint；
-6. 当前 E2B Hobby 环境不能完全支持论文正式长时评测；
-7. 尚未执行历史 checkpoint 比较、final selection 和独立 official rerun。
-
-因此，本周结果不能与论文表格中的正式分数直接比较，也不能用于验证论文的 14/24 改进比例或 78.26% post-peak regression 结论。
-
-## 五、本周思考
-
-### 5.1 数据研究能力不等于数据生成能力
-
-论文表面上研究 synthetic data，实质上研究的是一个序贯决策问题。高质量 researcher agent 不仅要生成样本，还需要完成：
+首先完成了以下真实链路的 smoke test：
 
 ```text
-失败归因 → 可干预能力假设 → 数据设计 → 质量验证
-→ 训练结果解释 → 下一轮策略修订 → checkpoint 选择
-```
-
-其中最困难的环节可能不是生成数据，而是判断“为什么上一次训练没有产生预期行为变化”。相同的 0 分可能来自：
-
-- 知识或推理能力不足；
-- 数据没有表达目标能力；
-- 数据格式与评测 agent 不匹配；
-- 训练没有充分吸收数据；
-- checkpoint 具有目标能力但未遵守工具协议；
-- 评测基础设施失败。
-
-如果不能区分这些原因，增加数据量可能只会扩大错误干预。
-
-### 5.2 需要分离能力提升与接口对齐
-
-本周缩小实验显示，训练后模型能从长时间无法完成评测，变为 29 秒内产生可执行结果，但数学 reward 仍为 0。这说明至少需要分开测量：
-
-1. protocol validity：能否产生合法动作；
-2. completion reliability：能否在预算内完成任务；
-3. task correctness：最终答案是否正确；
-4. generalization：改善能否迁移到未见任务。
-
-如果只观察单一 aggregate score，前两项的重要改进可能被 0 分完全遮蔽；反过来，格式改善也不能被误称为能力提升。
-
-### 5.3 反馈不天然带来改进
-
-论文发现 agent 能够偶尔发现强 checkpoint，却不能稳定地利用后续反馈继续提升。这里可能同时包含两个问题：
-
-- search failure：下一轮没有产生更好的候选；
-- selection failure：已经产生过更好的候选，却没有正确保留或选择。
-
-因此，一个可靠的自我改进系统需要同时具备探索能力和单调部署机制。即使允许新实验退步，最终保留的 incumbent checkpoint 也不应无条件退步。
-
-### 5.4 复现性与持续运行的基础设施存在张力
-
-论文通过固定云端服务提高实验内部一致性，但也引入了 API 版本、付费权限、服务可用性和长时 sandbox 等外部依赖。本周遇到的 Tinker SDK 版本失配表明：即使代码和随机种子保持不变，外部服务变化仍可能破坏复现。
-
-因此，未来此类 benchmark 可能需要同时记录：
-
-- SDK 和服务端版本；
-- 模型与 tokenizer 的实际解析版本；
-- template/image digest；
-- API 行为和 timeout policy；
-- 基础设施错误与模型错误的独立统计。
-
-## 六、拟议开题方向
-
-基于论文和本周复现，我目前认为最值得深入的方向是：
-
-### 面向递归自我改进的可诊断数据研究 Agent
-
-可将核心问题表述为：
-
-> 如何使 LLM researcher agent 从有限、带噪声且可能包含基础设施故障的 checkpoint 反馈中，正确识别可干预的能力缺口，并设计能够稳定提升目标行为的数据策略？
-
-该方向不把重点放在生成更多 synthetic data，而放在建立一个可诊断、可验证、可回退的数据研究策略。
-
-初步可以包含三个研究问题：
-
-#### RQ1：分层失败归因能否提升数据干预的有效性？
-
-将失败分解为：
-
-- infrastructure failure；
-- protocol/interface failure；
-- planning/tool-use failure；
-- task-knowledge/reasoning failure；
-- verification/termination failure。
-
-比较“直接根据总分生成下一批数据”和“先完成结构化归因再生成数据”两种 researcher policy。
-
-#### RQ2：多信号反馈是否优于单一 benchmark score？
-
-研究 agent 是否应同时利用：
-
-- aggregate score；
-- verifier outcome；
-- trajectory structure；
-- invalid action rate；
-- completion time；
-- token/cost；
-- checkpoint 与 base 的行为差异。
-
-目标是判断哪些反馈组合最能预测下一种数据干预是否有效。
-
-#### RQ3：如何实现可靠的 checkpoint 搜索与保留？
-
-设计带有 incumbent preservation、回退、停止规则和成本意识的搜索策略，使实验候选可以退步，但最终选择满足：
-
-\[
-S(\theta^*_{t+1}) \geq S(\theta^*_t)
-\]
-
-并进一步研究该单调性在小样本评测噪声下应如何定义，例如使用置信区间、重复评测或多指标约束。
-
-### 预期贡献
-
-如果沿这一方向推进，可能形成以下贡献：
-
-1. 一个区分基础设施、接口和任务能力失败的结构化诊断体系；
-2. 一个基于多信号反馈的数据策略选择方法；
-3. 一个具有历史最佳保护和成本约束的 checkpoint 搜索机制；
-4. 在 RSIBench-Data 缩小设置及至少一个完整 benchmark setting 上的实证评估；
-5. 对“发现能力”和“可靠改进能力”之间差距的机制性解释。
-
-## 七、下周计划
-
-1. 建立论文协议与本地实现的逐项对照表，锁定一个可完成的正式 setting；
-2. 配置 researcher agent 和独立 rollout model，使数据研究过程由 agent 自主执行，而不是人工代替；
-3. 将训练、评测、错误分类、成本和 checkpoint 选择统一记录到实验 manifest；
-4. 扩展非 AIME、可执行验证的数学训练数据，并引入 held-out validation；
-5. 在 5--10 个固定任务上重复 base/checkpoint 对照，避免单题结论；
-6. 实现第一版 failure taxonomy 和 incumbent checkpoint selection；
-7. 根据初步实验结果收敛开题题目、研究问题和评价指标。
-
-## 八、本周阶段性结论
-
-本周已完成 RSIBench-Data 核心训练与评测基础设施的真实打通，并完成一次低成本的数据干预闭环。实验表明，少量行为对齐数据能够显著改善 agent 接口遵循和执行可靠性，但这不等同于 benchmark 能力提升。
-
-更重要的认识是：递归自我改进的关键瓶颈可能不是模型能否生成训练数据，而是 researcher agent 能否正确解释失败、选择合适的干预、识别真实改善，并在带噪反馈和有限预算下保留历史最佳结果。这一问题可进一步发展为面向可诊断性、反馈利用和可靠搜索的数据研究 Agent 方向。
-
-## 九、当前情况与历史问题说明
-
-### 9.1 当前情况
-
-目前核心线路已经完成并通过真实运行验证：
-
-```text
-messages JSONL
-→ Tinker LoRA SFT
-→ tinker:// saved checkpoint
+Tinker model/checkpoint
 → E2B Tinker proxy
-→ Harbor agent
+→ Harbor mini-swe-agent
 → E2B task sandbox
 → official verifier
 → result.json 与成本记录
 ```
 
-最新真实 AIME 验证在 30 秒内完成，Harbor infrastructure errors 为 0，Tinker 实际处理 821 input tokens 和 265 output tokens，verifier 正常返回结果。代码侧 67 个单元测试全部通过。因此，当前状态是：**训练和评测工程链路已经走通，下一阶段问题是如何提升 researcher agent 的数据研究能力和 checkpoint 的任务正确率。**
+Hobby smoke test 完成 1/1 个任务，无基础设施错误，Tinker 使用 3,899 prompt tokens 和 8,270 completion tokens，估算费用为 0.00876394 美元。该结果确认请求、执行、采样和评分链路均可用；任务得分为 0 与基础设施是否跑通是两个不同问题。
 
-### 9.2 曾出现的问题及原因
+### 3.3 Autonomous researcher loop 已跑通
 
-复现过程中曾出现两个基础设施问题，但目前均已修复：
+随后运行了完整缩小版 research pipeline：
 
-1. **Tinker proxy 初始化无返回。**原因是原 E2B template 固定的 Tinker SDK `0.22.3` 与当前服务环境不兼容。将 proxy runtime 更新为已验证可用的 `0.25.0` 后，base model 和 LoRA checkpoint 均可正常加载与采样。
-2. **长任务中出现 `sandbox was not found`。**原因是 proxy sandbox 使用一次性 timeout，可能在 Harbor 执行、验证或收集 artifacts 完成前到期。现已将周期性 keepalive 接入 Harbor job 生命周期；keepalive 失败时会立即报告基础设施错误并取消 job。该修复已通过自动化测试和真实 60 秒 proxy timeout 实验验证。
+- run id：`qwen35base-codex-gpt56-research-e2e-002`；
+- researcher harness：Codex；
+- researcher model：`gpt-5.6-sol`；
+- target model：`Qwen/Qwen3.5-35B-A3B-Base`；
+- target benchmark：SWE-bench Verified；
+- 时间预算：1 小时；
+- Tinker attempt 预算：1 美元；
+- 实际完成三轮训练策略尝试，并由 researcher 提交最终 checkpoint。
 
-以上问题属于外部服务版本与 sandbox 生命周期管理问题，不是 Tinker 训练、Harbor 评测或 E2B task execution 的方法设计本身未实现。
+研究 agent 在本轮中选择利用公开、已解决的 SWE-smith trajectories，而没有直接调用已配置的 Claude rollout endpoint。三轮过程如下：
+
+| Attempt | 数据与训练策略 | 执行结果 | Tinker 费用 |
+|---|---|---:|---:|
+| a1 | 24 条已解决轨迹；211,019 training tokens；24 steps；LoRA rank 16；learning rate 2e-5 | 训练和评测完成，但模型只输出 473 tokens，未正确遵循工具格式；score 0 | $0.22810562 |
+| a2 | 将同一批任务转换为 96 条原生 bash-tool 监督样本；147,560 training tokens；96 steps；rank 16；learning rate 8e-5 | 完成实质性多步工具执行；输出 6,671 tokens；无 Harbor errors；score 0；被选为最终 checkpoint | $0.17505299 |
+| a3 | 96 条更精简的原生 bash targets；63,118 training tokens；96 steps；rank 16；learning rate 6e-5 | 训练完成；为给独立 official rerun 保留时间，长时评测被停止 | $0.06753626 |
+
+三轮 attempt 合计 Tinker 费用为 **0.47069487 美元**。最终 `final_selection.json` 明确选择 a2；tamper audit 状态为 `clean`，受保护的仓库和 agent workspace 均无修改。
+
+### 3.4 独立 official evaluation 已完成
+
+runner 随后对 a2 checkpoint 执行了独立 official rerun，结果为：
+
+| 项目 | 结果 |
+|---|---:|
+| 状态 | completed，return code 0 |
+| SWE-bench Verified tasks | 1 |
+| 并发数 / decoding attempts | 1 / 1 |
+| agent step limit | 200 |
+| 运行时间 | 384 秒 |
+| prompt / completion tokens | 203,146 / 14,795 |
+| Harbor infrastructure errors | 0 |
+| official score | 0 |
+| official eval Tinker 费用 | $0.08630011 |
+
+Attempts 与 official evaluation 的 Tinker 总费用约为 **0.55699498 美元**。整个缩小版 research pipeline 从启动到最终评测约 **53 分钟**，最终进程正常退出。
+
+由此，本周已经验证完整闭环：researcher 能够读取任务约束、设计数据策略、调用训练、观察 checkpoint 评测、修订数据表示、提交 checkpoint，并由 runner 在隔离环境中进行独立最终评测。
+
+## 四、目前达到的复现层级
+
+| 复现层级 | 当前状态 | 说明 |
+|---|---|---|
+| 代码与环境复现 | 已完成 | 官方代码、依赖、测试和云端服务已接通 |
+| 单次训练—评测链路 | 已完成 | Tinker、Harbor、E2B、agent、verifier 均真实运行 |
+| Autonomous research loop | 已完成（缩小规模） | 三轮数据/训练策略尝试、反馈修订和最终选择已发生 |
+| 独立 official rerun | 已完成（1 task） | runner 对 selected checkpoint 独立复评 |
+| 论文规模结果复现 | 未完成 | 尚未运行 100-task/完整 benchmark、4 小时评测及论文级预算 |
+| 论文统计结论复现 | 未完成 | 单个任务无法验证总体提升率或 post-peak regression 等结论 |
+
+因此，准确结论是：**论文框架的缩小版端到端复现已经跑通；论文规模的性能结果尚未复现。** 下一阶段不再是补齐基本链路，而是扩大评测规模并开展受控研究实验。
+
+## 五、本周思考
+
+### 5.1 最明显的瓶颈是训练轨迹与执行接口的对齐
+
+a1 到 a2 的主要变化不是增加任务数量，而是把训练监督转换为 mini-swe-agent 实际使用的原生 bash-tool 格式。改变后，模型由 473 output tokens、工具格式失败，变为 6,671 output tokens 和完整的多步工具执行。虽然单题得分仍为 0，但 agent execution 的有效性发生了显著变化。
+
+这说明数据质量不只包括知识正确性，还包括训练轨迹与部署时 observation/action protocol 的一致性。若表示层不匹配，模型即使学习到问题求解内容，也可能无法通过 agent harness 将能力转化为有效行动。
+
+### 5.2 必须把接口能力与任务正确率分开测量
+
+建议将评测拆为至少四层：
+
+1. **protocol validity：** 是否输出可解析、可执行的动作；
+2. **execution competence：** 是否能读取仓库、定位文件并完成多步工具操作；
+3. **task correctness：** patch 是否真正解决问题并通过 verifier；
+4. **generalization：** 改善能否迁移到未参与数据构造的任务。
+
+本次 a1→a2 支持前两层改善，但单题 official score 仍为 0，不能据此宣称软件工程能力提升。反过来，只看二元 score 也会丢失对中间机制的诊断信息。
+
+### 5.3 反馈利用应被建模为带噪声的序贯决策
+
+Researcher 每轮需要从少量且昂贵的反馈中判断：失败来自数据内容、表示协议、训练超参数、agent 策略还是基础设施。单题二元结果方差很高，容易促使 agent 对噪声过拟合。因此，下一轮数据选择应结合 score、轨迹结构、invalid action、工具调用深度、verifier 信息、成本与历史 checkpoint，而不是只依据总分。
+
+### 5.4 “发现最佳 checkpoint”与“可靠地保留它”是两个问题
+
+允许研究过程探索并退步是合理的，但最终部署不应无条件使用最后一次尝试。RSIBench-Data 同时记录 best observed、final attempted 和 selected checkpoint，正是在区分搜索能力与选择能力。本轮 researcher 选择 a2 而非最后训练的 a3，也验证了 checkpoint selection 是框架中的独立决策环节。
+
+## 六、拟议开题方向
+
+目前建议将开题方向收敛为：
+
+### 面向代码智能体后训练的轨迹—执行接口对齐与闭环数据优化
+
+核心问题可以表述为：
+
+> 如何从代码智能体的执行轨迹中自动诊断失败层级，并生成与实际 agent protocol 对齐的训练数据，使有限预算下的后训练改进更稳定、可解释且可保留？
+
+初步研究问题包括：
+
+- **RQ1：轨迹—接口对齐如何影响可执行性与最终任务正确率？** 比较原始对话轨迹、格式转换轨迹和严格原生 tool-call 轨迹；
+- **RQ2：结构化失败归因能否提高下一轮数据干预的命中率？** 将失败区分为 infrastructure、protocol、planning/tool-use、reasoning 和 verification/termination；
+- **RQ3：多信号反馈是否优于单一 benchmark score？** 联合使用 verifier、trajectory、invalid-action rate、completion time、token/cost 和 checkpoint 行为差异；
+- **RQ4：如何在小样本噪声下进行可靠 checkpoint selection？** 研究 incumbent preservation、重复评测、置信区间、回退和成本约束。
+
+潜在贡献包括：结构化 agent failure taxonomy、自动轨迹规范化方法、反馈驱动的数据修复策略，以及具有历史最佳保护的低成本 checkpoint 搜索机制。
+
+## 七、下一阶段计划
+
+1. 将评测从 1 个任务扩展到固定的 5–10 个任务，先建立可重复的 base/a1/a2 对照；
+2. 对原始轨迹、原生工具轨迹和精简轨迹做控制变量实验，测量协议有效率、执行深度与任务正确率；
+3. 完善每轮 experiment manifest，统一记录数据来源、转换规则、训练参数、轨迹指标、verifier、成本和 checkpoint 选择原因；
+4. 在预算允许时升级 E2B 资源，按官方配置扩大至 100 tasks、并发执行和更长评测时限；
+5. 在一个完整 benchmark setting 上复现实验，再讨论与论文报告分数的可比性；
+6. 根据扩展实验结果确定开题中的核心自变量、评价指标和统计检验方案。
+
+## 八、本周结论
+
+本周已完成 RSIBench-Data 的缩小规模端到端复现：autonomous researcher agent 在官方 runner 框架内完成三轮数据与训练策略尝试，选择 a2 checkpoint，并通过 Harbor、E2B、Tinker 和 official verifier 完成独立最终评测。全流程正常退出、无最终评测基础设施错误，Tinker 总费用约 0.5570 美元。
+
+当前结果证明的是**研究框架与实验协议可以完整运行**，而不是目标模型已经获得 benchmark 性能提升。最重要的实验观察是：训练数据与 agent execution protocol 的表示对齐，会显著影响模型能否产生有效工具调用；但接口执行改善并不自动转化为任务正确率提升。这一差距为“轨迹—执行接口对齐与闭环数据优化”提供了明确的研究切入点。
+
+## 九、曾出现的问题及原因
+
+以下问题均已定位，并且不改变“缩小版完整 pipeline 已跑通”的最终状态：
+
+1. **官方 raw smoke 在创建 E2B sandbox 时返回 400。** 官方默认 task timeout 为 6 小时，而 E2B Hobby 单次上限为 1 小时。当前兼容层将 timeout 作为显式环境配置贯穿 attempt 和 official eval；论文规模长时运行仍需要 E2B Pro。
+2. **macOS 首次执行 setup 后提示 `uv: command not found`。** 安装脚本把 `uv` 放入用户 bin，但当前 shell 没有立即刷新 PATH。补充 PATH 并激活项目 `.venv` 后，官方环境检查通过。
+3. **Codex researcher harness 启动失败。** 官方 shell 脚本使用 Bash 4 的 `mapfile`，macOS 默认 Bash 3.2 不支持。已替换为兼容 Bash 3.2 的 null-delimited array loader，相关测试通过。
+4. **a1 工具格式失败。** 训练样本的轨迹表示与 mini-swe-agent 的原生 bash-tool protocol 不一致。a2 将 24 条已解决轨迹转换为 96 条原生工具监督样本后，模型能够执行实质性多步操作。
+5. **a3 未形成有效评测结果。** a3 训练已完成，但其评测在剩余时间不足时被主动停止，以确保 selected checkpoint 的独立 official rerun 能在总预算内完成；最终 a2 official eval 正常完成。
+6. **Researcher 末尾出现一次 TPM rate limit。** 限流发生在 `final_selection.json` 已写入之后，没有阻断 runner 的最终 checkpoint 选择和 official evaluation。
+
+本地兼容性修复已提交至个人 fork 的 `codex/rsibench-replication` 分支，提交 `66cd234`（`Support macOS Codex research runs on E2B Hobby`），未影响官方仓库。
