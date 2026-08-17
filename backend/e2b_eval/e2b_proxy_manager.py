@@ -71,6 +71,10 @@ async def start_proxy_sandbox(
             "TINKER_PROXY_MAX_TOKENS", "4096"
         ),
     }
+    if os.environ.get("TINKER_PROXY_RECOVER_LEGACY_TOOL_CALLS"):
+        envs["TINKER_PROXY_RECOVER_LEGACY_TOOL_CALLS"] = os.environ[
+            "TINKER_PROXY_RECOVER_LEGACY_TOOL_CALLS"
+        ]
     if access_key:
         envs["PROXY_ACCESS_KEY"] = access_key
     # setsid + nohup + </dev/null: detach so the proxy outlives this connection.

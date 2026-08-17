@@ -35,13 +35,24 @@ REQUESTED_BACKEND = os.environ.get("PROXY_BACKEND", "auto").strip().lower() or "
 MAX_CONTEXT_TOKENS = int(os.environ.get("TINKER_PROXY_MAX_CONTEXT_TOKENS", "65536"))
 MAX_PROMPT_TOKENS = int(os.environ.get("TINKER_PROXY_MAX_PROMPT_TOKENS", "65000"))
 
-# Fixed official eval decoding policy.
-FIXED = {"max_tokens": 4096, "temperature": 1.0, "top_p": 0.95, "top_k": 20}
+# Fixed official eval decoding policy. The environment override is diagnostic:
+# production/paper-faithful runs leave it unset and therefore remain at 4096.
+FIXED = {
+    "max_tokens": int(os.environ.get("TINKER_PROXY_MAX_TOKENS", "4096")),
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+}
+RECOVER_LEGACY_TOOL_CALLS = os.environ.get(
+    "TINKER_PROXY_RECOVER_LEGACY_TOOL_CALLS", "0"
+).lower() in {"1", "true", "yes"}
 
 SPECIAL_TOKENS = ("<|im_end|>", "<|endoftext|>", "<|end|>")
 TOOL_CALL_RE = re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.DOTALL)
 FUNCTION_RE = re.compile(r"<function=([A-Za-z0-9_.:-]+)>\s*(.*?)\s*</function>", re.DOTALL)
 PARAMETER_RE = re.compile(r"<parameter=([A-Za-z0-9_.:-]+)>\s*(.*?)\s*</parameter>", re.DOTALL)
+LEGACY_COMMAND_RE = re.compile(r"\[command\s*=\s*(\{.*?\})\s*\]", re.DOTALL)
+FENCED_BASH_RE = re.compile(r"```(?:bash|sh)\s*\n(.*?)\n```", re.DOTALL | re.IGNORECASE)
 
 
 def clean_model_ref(model_ref: str) -> str:
@@ -82,6 +93,43 @@ def parse_qwen_tool_calls(text: str) -> tuple[str, list[dict[str, Any]]]:
     content = TOOL_CALL_RE.sub("", text)
     content = content.replace("<think>", "").replace("</think>", "").strip()
     return content, calls
+
+
+def recover_legacy_bash_call(text: str) -> list[dict[str, Any]]:
+    """Recover one unambiguous legacy ``[command={...}]`` bash call.
+
+    Some base-model samples emit the older textual command notation instead of
+    Qwen's native ``<tool_call>`` wrapper. Recovery is deliberately narrow and
+    opt-in: malformed calls, multiple distinct commands, and non-string command
+    values are rejected rather than guessed.
+    """
+    commands: list[str] = []
+    for match in LEGACY_COMMAND_RE.finditer(text):
+        try:
+            payload = json.loads(match.group(1))
+        except json.JSONDecodeError:
+            continue
+        command = payload.get("command") if isinstance(payload, dict) else None
+        if isinstance(command, str) and command.strip():
+            commands.append(command.strip())
+    if not commands:
+        commands.extend(
+            match.group(1).strip()
+            for match in FENCED_BASH_RE.finditer(text)
+            if match.group(1).strip()
+        )
+    unique_commands = list(dict.fromkeys(commands))
+    if len(unique_commands) != 1:
+        return []
+    return [{"name": "bash", "arguments": {"command": unique_commands[0]}}]
+
+
+def parse_tool_calls(text: str) -> tuple[str, list[dict[str, Any]]]:
+    content, calls = parse_qwen_tool_calls(text)
+    if calls or not RECOVER_LEGACY_TOOL_CALLS:
+        return content, calls
+    recovered = recover_legacy_bash_call(text)
+    return ("" if recovered else content), recovered
 
 
 def _parse_json_tool_call(body: str) -> dict[str, Any] | None:
@@ -187,7 +235,7 @@ def add_tool_calls_to_response(upstream: dict[str, Any], call_prefix: str = "cal
     choice = upstream["choices"][0]
     message = choice.get("message", {})
     content = message.get("content") or ""
-    text, calls = parse_qwen_tool_calls(content)
+    text, calls = parse_tool_calls(content)
     message["content"] = text
     if calls:
         message["tool_calls"] = [
@@ -318,7 +366,7 @@ class SdkSamplingBackend:
         seq = result.sequences[0]
         output_tokens = list(seq.tokens)
         raw_text = self.tokenizer.decode(output_tokens)
-        content, calls = parse_qwen_tool_calls(raw_text)
+        content, calls = parse_tool_calls(raw_text)
         message: dict[str, Any] = {"role": "assistant", "content": content}
         finish_reason = "stop" if getattr(seq, "stop_reason", None) != "length" else "length"
         if calls:

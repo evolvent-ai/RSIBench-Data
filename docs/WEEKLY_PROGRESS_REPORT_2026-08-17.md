@@ -44,7 +44,7 @@ Researcher agent 修订策略并选择最终 checkpoint
 - 对齐的官方提交：`4c807610243e7b481d382c5ed360c71c79a22f61`；
 - 个人 fork：`https://github.com/Estelle-LH/RSIBench-Data.git`；
 - 独立分支：`codex/rsibench-replication`；
-- 当前 67 个单元测试全部通过；
+- 当前 73 个单元测试全部通过；
 - 兼容性修改均保存在个人 fork 中，没有向官方仓库推送。
 
 本周完成的是**缩小规模但结构完整的端到端工程复现**。训练、研究循环、checkpoint 选择和 official rerun 均真实执行；由于只评测 1 个 SWE-bench Verified 任务，因此尚不能称为论文规模的结果复现或统计复现。
@@ -125,6 +125,46 @@ Attempts 与 official evaluation 的 Tinker 总费用约为 **0.55699498 美元*
 
 因此，本次 0 分的主要原因可以定位为：**tool protocol compliance 尚未被稳定学会，且在偶尔进入多步执行后又出现 trajectory serialization 与 command-control failure，导致 agent 无法可靠完成“定位—编辑—测试—提交”链条。** a2 曾在单次评测中表现出比 a1 更长的有效执行，但 3-task 复评说明这种改善不稳定，不能仅凭单条 trajectory 认定接口能力已经提升。
 
+### 3.6 官方历史成功题的 Base fidelity test
+
+为排除“此前随机抽到的三题本来就是官方 base 失败题”这一混杂因素，本周从官方 12 个 base-resolved SWE-bench Verified tasks 中预先固定了 5 个不同 repository 的任务：Astropy、Django、Pytest、Requests 和 SymPy 各一题。当前环境使用同一模型别名、官方 4,096-token decoding 上限、temperature 1.0、top-p 0.95、top-k 20、mini-swe-agent 和 step limit 200 重新评测。
+
+| Task | 官方历史 Base | 当前 Base rerun | Completion tokens | 退出原因 |
+|---|---:|---:|---:|---|
+| `astropy__astropy-14539` | 1 | 0 | 12,288 | RepeatedFormatError |
+| `django__django-16255` | 1 | 0 | 8,257 | RepeatedFormatError |
+| `pytest-dev__pytest-7982` | 1 | 0 | 12,288 | RepeatedFormatError |
+| `psf__requests-1142` | 1 | 0 | 12,288 | RepeatedFormatError |
+| `sympy__sympy-24539` | 1 | 0 | 12,288 | RepeatedFormatError |
+
+本轮总分为 0/5，Harbor errors 为 0，使用 17,510 prompt tokens 和 57,409 completion tokens，Tinker 费用约 0.05739761 美元。四题恰好达到三次重试各 4,096 tokens 的总上限，五题均未能稳定产生 mini-swe-agent 可接受的动作。
+
+该结果构成明确的 **fidelity warning**：当前运行不能复现官方历史成功行为。但由于官方历史 1 也是 temperature 1.0 下的单次采样，0/5 尚不能唯一证明基础设施实现错误。后续必须通过重复 decoding、raw generation 捕获、output-limit ablation，以及模型/tokenizer/chat-template 版本核对，区分采样方差、4,096-token censoring 与服务行为漂移。在完成该校准前，不应将当前 Base 与 a2 的分数差异解释为数据干预的因果效果。
+
+### 3.7 `RepeatedFormatError` 的精确定位与 protocol canary
+
+本周进一步用 `pytest-dev__pytest-7982` 运行了一个 step limit 为 3、task sandbox timeout 为 600 秒的 bounded canary。该题属于官方历史 Base 已解决任务；canary 保留官方 4,096-token decoding 参数，只缩短 agent step 和 sandbox 时间，以快速定位格式失败。
+
+本轮在 6 分 45 秒后正常结束，Harbor errors 为 0，使用 3,090 prompt tokens 和 12,288 completion tokens，估算 Tinker 费用为 0.01204872 美元。结果仍为 `RepeatedFormatError`。原始 trajectory 显示完整调用链为：
+
+```text
+Agent execution step 1
+→ Tinker SDK sampling
+→ tokenizer.decode(raw output)
+→ proxy 尝试解析 Qwen <tool_call>
+→ finish_reason=length，tool_calls=null
+→ mini-swe-agent FormatError retry 1
+→ 同样失败 retry 2
+→ 同样失败 retry 3
+→ RepeatedFormatError
+```
+
+三次 response 共包含 0 个 `<tool_call>` 开始标签、313 个 `</assistant>` 和 23 个 `</system>`。模型还生成了伪造的 `<system_response>` 和不存在的命令执行结果。这说明错误发生在 **agent 第一个真实工具动作之前**，也发生在 patch 生成和 hidden verifier 之前；它不是 hidden verifier 给出的 0/1 任务判定。
+
+因此，单次 `FormatError` 可以是 temperature 1.0 下的正常采样噪声，`RepeatedFormatError` 也是 mini-swe-agent 的合理保护机制；异常之处是它在当前环境中高频、系统性出现。当前 Group A 的 0/5 以及该 canary 不应直接解释为模型代码能力为零，而应首先标记为 **evaluation-invalid / protocol failure**。
+
+为隔离 parser coverage 与 chat-template degeneration，本地增加了一个默认关闭的诊断恢复模式：它只接受唯一且明确的 legacy `[command={...}]` 或重复但完全相同的 fenced bash，遇到多个不同命令则拒绝执行。该模式的 6 个专项测试及全仓库 73 个测试均通过。它仅用于兼容性诊断，不计入 paper-faithful 主结果，也不能替代 chat template、tokenizer 和 serving version 的校准。
+
 ## 四、目前达到的复现层级
 
 | 复现层级 | 当前状态 | 说明 |
@@ -133,75 +173,97 @@ Attempts 与 official evaluation 的 Tinker 总费用约为 **0.55699498 美元*
 | 单次训练—评测链路 | 已完成 | Tinker、Harbor、E2B、agent、verifier 均真实运行 |
 | Autonomous research loop | 已完成（缩小规模） | 三轮数据/训练策略尝试、反馈修订和最终选择已发生 |
 | 独立 official rerun | 已完成（1 task） | runner 对 selected checkpoint 独立复评 |
+| Base serving fidelity | 未通过，正在定位 | 官方历史成功题当前为 0/5，均在首个有效动作前格式失败 |
+| Tool-call protocol canary | 未通过，根因范围已收窄 | Tinker/Harbor 无 infra error，但模型输出发生 role-token degeneration |
 | 论文规模结果复现 | 未完成 | 尚未运行 100-task/完整 benchmark、4 小时评测及论文级预算 |
 | 论文统计结论复现 | 未完成 | 单个任务无法验证总体提升率或 post-peak regression 等结论 |
 
-因此，准确结论是：**论文框架的缩小版端到端复现已经跑通；论文规模的性能结果尚未复现。** 下一阶段不再是补齐基本链路，而是扩大评测规模并开展受控研究实验。
+因此，准确结论是：**论文框架的缩小版端到端工程闭环已经跑通，但当前 Base serving fidelity 尚未通过，因而尚不能进行可信的 Base–checkpoint 能力归因；论文规模的性能结果也尚未复现。** 下一阶段应先通过 protocol canary 和 serving fingerprint 校准，再扩大评测规模。
 
 ## 五、本周思考
 
-### 5.1 最明显的瓶颈是训练轨迹与执行接口的稳定对齐
+### 5.1 更深层的问题是闭环反馈的可识别性
 
-a1 到 a2 的主要变化不是增加任务数量，而是把训练监督转换为 proxy 可解析的 bash-tool 文本格式。在最初的单题评测中，模型由 473 output tokens、立即格式失败，变为 6,671 output tokens 和多步工具执行。这说明数据表示能够改变执行行为，但后续 3-task 复评显示该行为并不稳定：a2 在两题上完全没有产生工具调用，只在一题上进入多步执行，并再次因格式与命令控制问题失败。
+最初观察到工具格式失败时，可以将问题描述为“训练轨迹与执行接口没有对齐”。但进一步比较后发现，这只是表层机制：同一个 0 分可能由模型任务能力不足、数据干预无效、采样方差、输出截断、chat template 或模型服务版本漂移、agent parser 失败以及 verifier 失败等不同机制产生。如果 researcher 只看到一个 aggregate reward，它无法唯一确定应该改变训练数据还是修复观测链路。
 
-这说明数据质量不只包括知识正确性，还包括训练轨迹与部署时 observation/action protocol 的一致性、格式纯度和行为稳定性。a2 的 96 条监督样本虽然包含 `<tool_call>` 包装，但仍保留较长 reasoning、角色标记和脆弱的 base64 编辑模式；有限 SFT 数据尚不足以稳定覆盖 base model 原有的长文本或错误动作习惯。若表示层不匹配或监督混入不良模式，模型即使接触到问题求解内容，也无法可靠地通过 agent harness 将能力转化为有效行动。
+可以将第 (t) 轮观测抽象为：
 
-### 5.2 必须把接口能力与任务正确率分开测量
+\[
+Y_t = F(M_0, D_t, C_t, V_t, P_t, E_t, \epsilon_t),
+\]
 
-建议将评测拆为至少四层：
+其中 (D_t) 是数据干预，(C_t) 是训练配置，(V_t) 是实际服务模型和 tokenizer/template 版本，(P_t) 是 agent protocol，(E_t) 是执行与验证环境，(epsilon_t) 表示采样和任务噪声。RSIBench-Data 希望将分数变化归因于 (D_t)，但只有当其余变量被固定或可观测时，这种归因才成立。当前实验暴露的核心问题是：服务端版本和生成格式没有完整进入实验 manifest，而小样本二元 reward 又不足以区分这些潜变量。
 
-1. **protocol validity：** 是否输出可解析、可执行的动作；
-2. **execution competence：** 是否能读取仓库、定位文件并完成多步工具操作；
-3. **task correctness：** patch 是否真正解决问题并通过 verifier；
-4. **generalization：** 改善能否迁移到未参与数据构造的任务。
+因此，递归自我改进首先是一个 **identifiability and credit-assignment problem**：在改变模型之前，系统必须判断观测到的失败是否真的提供了关于数据策略的有效证据。
 
-本次 a1→a2 的单条 trajectory 曾显示前两层改善，但 3-task 复评没有证明这种改善具有稳定性，且 official score 仍为 0，不能据此宣称软件工程能力提升。反过来，只看二元 score 也会丢失“无工具调用”“工具调用后命令失控”和“patch 未通过测试”三种不同失败机制。
+### 5.2 需要把“能力”与“观测通道”联合建模
 
-### 5.3 反馈利用应被建模为带噪声的序贯决策
+建议将 agent 成功分解为一组条件事件：
 
-Researcher 每轮需要从少量且昂贵的反馈中判断：失败来自数据内容、表示协议、训练超参数、agent 策略还是基础设施。单题二元结果方差很高，容易促使 agent 对噪声过拟合。因此，下一轮数据选择应结合 score、轨迹结构、invalid action、工具调用深度、verifier 信息、成本与历史 checkpoint，而不是只依据总分。
+\[
+P(\text{solve}) = P(A_1)P(A_2\mid A_1)P(A_3\mid A_1,A_2)P(A_4\mid A_{1:3}),
+\]
 
-### 5.4 “发现最佳 checkpoint”与“可靠地保留它”是两个问题
+其中：
 
-允许研究过程探索并退步是合理的，但最终部署不应无条件使用最后一次尝试。RSIBench-Data 同时记录 best observed、final attempted 和 selected checkpoint，正是在区分搜索能力与选择能力。本轮 researcher 选择 a2 而非最后训练的 a3，也验证了 checkpoint selection 是框架中的独立决策环节。
+1. (A_1)：模型输出能被 protocol parser 接受；
+2. (A_2)：agent 能完成有效的多步环境交互；
+3. (A_3)：形成与问题相关且可应用的 patch；
+4. (A_4)：patch 通过隐藏 verifier 并保持既有测试。
+
+当前 a2 的失败大多发生在 (A_1) 或 (A_2)，因此最终 reward 对“是否具备代码推理能力”几乎没有提供直接证据。接口对齐应被视为观测通道的一部分，而不是等同于最终能力。研究方法上应同时报告阶段性 hazard、条件成功率和最终 reward，避免把早期协议失败误诊为知识不足。
+
+### 5.3 反馈驱动的数据研究是带部分可观测状态的序贯决策
+
+Researcher 无法直接观察目标模型的真实能力状态，只能通过有限任务、随机 decoding 和有损执行轨迹推断。因此，闭环更接近一个 POMDP，而不是简单的“分数下降就换数据”循环。每一轮都需要更新对多种失败假设的后验信念，再选择最有信息量或最有改进价值的数据干预。
+
+这意味着成本预算应同时分配给两类行动：一类用于 exploitation，即训练可能提升模型的数据；另一类用于 identification，即重复评测、对照任务和 protocol probe，以减少对失败原因的不确定性。当前 1-task feedback 几乎全部用于 exploitation，没有为可靠归因保留足够的诊断预算。
+
+### 5.4 可靠改进需要反事实对照而不只是历史最佳保存
+
+保留 best checkpoint 可以防止部署结果退步，但不能回答“这一轮数据为什么有效”。更严格的闭环应在固定任务上同时保留当前 base、incumbent 和新 candidate，通过逐题 paired outcomes 区分：新增解决、能力保持、能力回退、协议失败和基础设施失败。必要时还要重复采样，估计同一 checkpoint 的行为分布，而不是将一次 0/1 当成确定能力。
+
+因此，checkpoint selection 应从单一最高分扩展为带不确定性的保守决策，例如比较 paired improvement、regression risk、置信区间和成本，并在证据不足时选择继续诊断而非继续训练。
 
 ## 六、拟议开题方向
 
-目前建议将开题方向收敛为：
+目前建议将开题方向提升为：
 
-### 面向代码智能体后训练的轨迹—执行接口对齐与闭环数据优化
+### 面向可靠闭环模型改进的内部—外部评估对齐与因果数据干预
 
 核心问题可以表述为：
 
-> 如何从代码智能体的执行轨迹中自动诊断失败层级，并生成与实际 agent protocol 对齐的训练数据，使有限预算下的后训练改进更稳定、可解释且可保留？
+> 当 researcher 使用内部 evaluator 自适应地生成数据和选择 checkpoint，而最终性能由外部 official evaluator 决定时，如何识别并校准二者的偏差，使性能变化能够可靠归因于数据干预，并降低 evaluator overoptimization 与 selection regret？
 
-初步研究问题包括：
+该方向把“轨迹—接口对齐”保留为一个重要机制变量，但不把工程格式问题本身当作最终研究课题。初步研究问题包括：
 
-- **RQ1：轨迹—接口对齐如何影响可执行性与最终任务正确率？** 比较原始对话轨迹、格式转换轨迹和严格原生 tool-call 轨迹；
-- **RQ2：结构化失败归因能否提高下一轮数据干预的命中率？** 将失败区分为 infrastructure、protocol、planning/tool-use、reasoning 和 verification/termination；
-- **RQ3：多信号反馈是否优于单一 benchmark score？** 联合使用 verifier、trajectory、invalid-action rate、completion time、token/cost 和 checkpoint 行为差异；
-- **RQ4：如何在小样本噪声下进行可靠 checkpoint selection？** 研究 incumbent preservation、重复评测、置信区间、回退和成本约束。
+- **RQ1：内部 evaluator 在什么条件下能预测外部 official utility？** 研究二者的 calibration、rank consistency、distribution shift 和 adaptive Goodhart effect；
+- **RQ2：闭环后训练中的数据干预何时可识别？** 形式化服务版本、协议、任务和随机采样的混杂关系，给出最小对照与日志条件；
+- **RQ3：分层执行轨迹能否改进失败归因和外部性能预测？** 比较只使用最终 reward 与使用 protocol、execution、patch、verifier 条件事件的 researcher policy；
+- **RQ4：如何在训练和诊断之间分配有限预算？** 研究 information gain 与预期外部性能提升联合驱动的实验选择策略；
+- **RQ5：如何估计一次数据干预的因果效果并安全更新 checkpoint？** 使用 paired outcomes、重复 decoding、版本指纹和不确定性感知的回退机制。
 
-潜在贡献包括：结构化 agent failure taxonomy、自动轨迹规范化方法、反馈驱动的数据修复策略，以及具有历史最佳保护的低成本 checkpoint 搜索机制。
+潜在贡献包括：一个 internal–external evaluator gap 的形式化与误差分解、一套区分能力变化与观测链路变化的 paired evaluation protocol、一个以信息价值和外部效用预测指导实验预算的数据研究策略，以及在 RSIBench-Data 上对 selection regret、可靠性和成本的实证评估。
 
 ## 七、下一阶段计划
 
-1. 将评测从 1 个任务扩展到固定的 5–10 个任务，先建立可重复的 base/a1/a2 对照；
-2. 重建严格、短小且无角色标记泄漏的工具监督数据，去除 base64 编辑和冗长 reasoning，再对原始轨迹、工具轨迹和精简轨迹做控制变量实验；
-3. 完善每轮 experiment manifest，统一记录数据来源、转换规则、训练参数、轨迹指标、verifier、成本和 checkpoint 选择原因；
-4. 在预算允许时升级 E2B 资源，按官方配置扩大至 100 tasks、并发执行和更长评测时限；
-5. 在一个完整 benchmark setting 上复现实验，再讨论与论文报告分数的可比性；
-6. 根据扩展实验结果确定开题中的核心自变量、评价指标和统计检验方案。
+1. 建立正式评测前的 tool-call protocol gate：在不修改 task repository 的 canary 中验证 native tool call、真实 tool response 和多轮历史回填；失败时将 run 标记为 evaluation-invalid，不进入能力比较；
+2. 捕获并对比当前 Tinker SDK 实际渲染 prompt、tokenizer/chat-template 指纹、mini-swe-agent 版本和官方历史运行配置，定位 role-token degeneration 的具体版本差异；
+3. 对固定历史成功题进行重复 decoding，估计 protocol pass rate；只在 canary 稳定后运行预注册的 Group A fidelity 与 Group B improvement 对照；
+4. 重建严格、短小且无角色标记泄漏的工具监督数据，去除 base64 编辑和冗长 reasoning，再对原始轨迹、工具轨迹和精简轨迹做控制变量实验；
+5. 完善每轮 experiment manifest，统一记录服务版本、数据来源、转换规则、训练参数、阶段性轨迹指标、verifier、成本和 checkpoint 选择原因；
+6. 在预算允许时升级 E2B 资源，并在 serving fidelity 通过后扩大至 100 tasks 和论文级实验规模；
+7. 根据校准与扩展实验结果确定开题中的核心自变量、评价指标和统计检验方案。
 
 ## 八、本周结论
 
 本周已完成 RSIBench-Data 的缩小规模端到端复现：autonomous researcher agent 在官方 runner 框架内完成三轮数据与训练策略尝试，选择 a2 checkpoint，并通过 Harbor、E2B、Tinker 和 official verifier 完成独立最终评测。全流程正常退出、无最终评测基础设施错误，Tinker 总费用约 0.5570 美元。
 
-当前结果证明的是**研究框架与实验协议可以完整运行**，而不是目标模型已经获得 benchmark 性能提升。最重要的实验观察是：训练数据与 agent execution protocol 的表示对齐会影响模型是否产生工具调用，但少量格式转换数据带来的改善并不稳定，也不会自动转化为任务正确率提升。3-task debug 进一步将 0 分定位到工具协议不稳定、轨迹序列化污染和命令控制失败，而非基础设施或 verifier 故障。这一差距为“轨迹—执行接口对齐与闭环数据优化”提供了明确的研究切入点。
+当前结果证明的是**研究框架的工程组件与调用闭环可以完整运行**，而不是目标模型已经获得 benchmark 性能提升，也不代表当前评测通道已经达到论文结果可比的 serving fidelity。最重要的实验观察是：训练数据与 agent execution protocol 的表示对齐会影响模型是否产生工具调用，但少量格式转换数据带来的改善并不稳定，也不会自动转化为任务正确率提升。进一步的 Group A 和 bounded canary 将当前主要异常定位到第一个真实工具动作之前的 role-token/chat-template degeneration；Harbor infrastructure 和 verifier 可以运行，但由该通道产生的 0 分不足以单独衡量代码能力。这一差距直接引出内部—外部 evaluator 对齐、失败可识别性与 reward-hacking prevention 的研究问题。
 
 ## 九、曾出现的问题及原因
 
-以下问题均已定位，并且不改变“缩小版完整 pipeline 已跑通”的最终状态：
+以下问题均已定位；前六项已解决或不再阻断缩小版 pipeline，第七项仍是进入可信性能比较前必须解决的校准问题：
 
 1. **官方 raw smoke 在创建 E2B sandbox 时返回 400。** 官方默认 task timeout 为 6 小时，而 E2B Hobby 单次上限为 1 小时。当前兼容层将 timeout 作为显式环境配置贯穿 attempt 和 official eval；论文规模长时运行仍需要 E2B Pro。
 2. **macOS 首次执行 setup 后提示 `uv: command not found`。** 安装脚本把 `uv` 放入用户 bin，但当前 shell 没有立即刷新 PATH。补充 PATH 并激活项目 `.venv` 后，官方环境检查通过。
@@ -209,5 +271,6 @@ Researcher 每轮需要从少量且昂贵的反馈中判断：失败来自数据
 4. **a1 工具格式失败。** 训练样本的轨迹表示与 mini-swe-agent 的原生 bash-tool protocol 不一致。a2 将 24 条已解决轨迹转换为 96 条原生工具监督样本后，模型能够执行实质性多步操作。
 5. **a3 未形成有效评测结果。** a3 训练已完成，但其评测在剩余时间不足时被主动停止，以确保 selected checkpoint 的独立 official rerun 能在总预算内完成；最终 a2 official eval 正常完成。
 6. **Researcher 末尾出现一次 TPM rate limit。** 限流发生在 `final_selection.json` 已写入之后，没有阻断 runner 的最终 checkpoint 选择和 official evaluation。
+7. **Group A 与 protocol canary 高频出现 `RepeatedFormatError`。** mini-swe-agent 在三次 response 均为 `finish_reason=length` 且 `tool_calls=null` 后按设计退出；原始输出包含大量 assistant/system 结束标记和伪造 tool response。问题已定位到 Tinker sampling 后、proxy tool-call parsing 与 agent 首次 action 之间。诊断 recovery parser 已通过测试，但默认关闭，不能作为正式结果修补；下一步需固定实际 chat template 与 serving fingerprint，并以 protocol gate 阻止无效 run 污染能力评估。
 
-本地兼容性修复已提交至个人 fork 的 `codex/rsibench-replication` 分支，提交 `66cd234`（`Support macOS Codex research runs on E2B Hobby`），未影响官方仓库。
+此前的本地兼容性修复与零分诊断已提交至个人 fork 的 `codex/rsibench-replication` 分支，最新已推送提交为 `4fd0ef3`（`Document zero-score replication diagnosis`），未影响官方仓库。本节新增的 protocol canary 诊断与默认关闭的 recovery 实验仍在本地验证阶段，尚未作为正式复现结论推送。
