@@ -42,7 +42,7 @@ exposing anything from your own machine.
 
 ## Verified end-to-end (实跑)
 
-harbor 0.13.2, tinker 0.22.3, E2B Pro, against a real trained checkpoint:
+harbor 0.13.2, tinker 0.25.0, E2B Pro, against a real trained checkpoint:
 
 - proxy sandbox reachable via `get_host` public URL; parses `<tool_call>` →
   `tool_calls` (verified from outside over the public URL)

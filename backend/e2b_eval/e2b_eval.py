@@ -145,6 +145,7 @@ def build_job_config(
     n_attempts: int = 1,
     step_limit: int = OFFICIAL_STEP_LIMIT,
     access_key: str | None = None,
+    task_sandbox_timeout_sec: int | None = None,
 ) -> JobConfig:
     """E2B JobConfig whose agent talks to the proxy sandbox."""
     agent_config = build_agent_config(
@@ -156,6 +157,16 @@ def build_job_config(
         step_limit=step_limit,
         access_key=access_key,
     )
+    if task_sandbox_timeout_sec is None:
+        environment = EnvironmentConfig(type=EnvironmentType.E2B, delete=True)
+    else:
+        environment = EnvironmentConfig(
+            import_path=(
+                "backend.e2b_eval.hobby_e2b_environment:HobbyE2BEnvironment"
+            ),
+            delete=True,
+            kwargs={"sandbox_timeout_sec": task_sandbox_timeout_sec},
+        )
     return JobConfig(
         job_name=job_name,
         jobs_dir=jobs_dir,
@@ -164,7 +175,7 @@ def build_job_config(
         quiet=True,
         agents=[agent_config],
         datasets=[build_dataset_config(harbor_dataset, n_tasks)],
-        environment=EnvironmentConfig(type=EnvironmentType.E2B, delete=True),
+        environment=environment,
     )
 
 
@@ -229,6 +240,7 @@ async def run_e2b_eval(
     step_limit: int = OFFICIAL_STEP_LIMIT,
     proxy_timeout_sec: int = e2b_proxy_manager.DEFAULT_TIMEOUT_SEC,
     proxy_backend: str = e2b_proxy_manager.PROXY_BACKEND_AUTO,
+    task_sandbox_timeout_sec: int | None = None,
 ) -> tuple[EvalScores, str]:
     """Run a full eval; returns (scores, proxy_url). Proxy sandbox is always cleaned up."""
     jobs_dir = Path(jobs_dir)
@@ -258,6 +270,7 @@ async def run_e2b_eval(
             n_attempts=n_attempts,
             step_limit=step_limit,
             access_key=access_key,
+            task_sandbox_timeout_sec=task_sandbox_timeout_sec,
         )
         job = await Job.create(cfg)
         result = await job.run()

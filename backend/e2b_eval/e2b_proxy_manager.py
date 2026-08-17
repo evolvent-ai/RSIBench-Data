@@ -13,6 +13,7 @@ Verified facts baked in:
 from __future__ import annotations
 
 import asyncio
+import os
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -64,6 +65,11 @@ async def start_proxy_sandbox(
         "PORT": str(port),
         "PROXY_MODEL_REF": model_ref,
         "PROXY_BACKEND": selected_backend,
+        # Keep the official proxy default unless a deliberately scaled local
+        # experiment sets a smaller generation budget in its environment.
+        "TINKER_PROXY_MAX_TOKENS": os.environ.get(
+            "TINKER_PROXY_MAX_TOKENS", "4096"
+        ),
     }
     if access_key:
         envs["PROXY_ACCESS_KEY"] = access_key
@@ -78,8 +84,20 @@ async def start_proxy_sandbox(
     # (and keep billing) until its timeout.
     try:
         await _wait_ready(url)
-    except BaseException:
+    except BaseException as exc:
+        # Preserve the proxy's own startup error before destroying the failed
+        # sandbox. The log contains service errors but not the API key, which is
+        # supplied only through the process environment.
+        try:
+            result = await sandbox.commands.run(
+                "tail -n 200 /tmp/proxy.log 2>/dev/null || true"
+            )
+            proxy_log = (result.stdout or result.stderr or "").strip()
+        except Exception as log_exc:
+            proxy_log = f"unable to read proxy log: {type(log_exc).__name__}: {log_exc}"
         await stop_proxy_sandbox(handle)
+        if proxy_log:
+            raise RuntimeError(f"{exc}\nproxy startup log:\n{proxy_log}") from exc
         raise
     return handle
 

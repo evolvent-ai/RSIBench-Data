@@ -13,7 +13,7 @@ RUN apt-get update \
 
 RUN python -m pip install --no-cache-dir --upgrade pip \
     && python -m pip install --no-cache-dir \
-      tinker==0.22.3 \
+      tinker==0.25.0 \
       transformers \
       tokenizers \
       huggingface-hub \

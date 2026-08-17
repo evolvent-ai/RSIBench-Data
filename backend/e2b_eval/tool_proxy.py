@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -261,13 +262,16 @@ class SdkSamplingBackend:
         self.model_ref = clean_model_ref(model_ref)
         if not self.model_ref:
             raise ValueError("PROXY_MODEL_REF is required for SDK backend")
+        print("tool-proxy SDK importing tinker", flush=True)
         import tinker
         from tinker import types
 
         self.types = types
+        print("tool-proxy SDK creating service client", flush=True)
         self.service_client = tinker.ServiceClient(
             user_metadata={"purpose": "rsibench-data-e2b-proxy"}
         )
+        print("tool-proxy SDK creating sampling client", flush=True)
         if self.model_ref.startswith("tinker://"):
             self.sampling_client = self.service_client.create_sampling_client(
                 model_path=self.model_ref
@@ -276,7 +280,9 @@ class SdkSamplingBackend:
             self.sampling_client = self.service_client.create_sampling_client(
                 base_model=self.model_ref
             )
+        print("tool-proxy SDK loading tokenizer", flush=True)
         self.tokenizer = self.sampling_client.get_tokenizer()
+        print("tool-proxy SDK ready", flush=True)
 
     def render_prompt(self, payload: dict[str, Any]) -> str:
         messages = normalize_messages_for_qwen(payload.get("messages") or [])
@@ -341,13 +347,41 @@ class SdkSamplingBackend:
         }
 
 
-def create_backend() -> OaiBackend | SdkSamplingBackend:
+class LazySdkSamplingBackend:
+    """Start HTTP promptly and initialize the remote SDK client on first use."""
+
+    name = "sdk"
+
+    def __init__(self, model_ref: str) -> None:
+        self.model_ref = clean_model_ref(model_ref)
+        if not self.model_ref:
+            raise ValueError("PROXY_MODEL_REF is required for SDK backend")
+        self._backend: SdkSamplingBackend | None = None
+        self._lock = threading.Lock()
+
+    def _get_backend(self) -> SdkSamplingBackend:
+        if self._backend is None:
+            with self._lock:
+                if self._backend is None:
+                    print(
+                        f"tool-proxy initializing SDK model_ref={self.model_ref}",
+                        flush=True,
+                    )
+                    self._backend = SdkSamplingBackend(self.model_ref)
+                    print("tool-proxy SDK initialization complete", flush=True)
+        return self._backend
+
+    def complete(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._get_backend().complete(payload)
+
+
+def create_backend() -> OaiBackend | LazySdkSamplingBackend:
     model_ref = clean_model_ref(MODEL_REF)
     backend_name = select_backend(model_ref, REQUESTED_BACKEND)
     if backend_name == "oai":
-        backend: OaiBackend | SdkSamplingBackend = OaiBackend(model_ref)
+        backend: OaiBackend | LazySdkSamplingBackend = OaiBackend(model_ref)
     else:
-        backend = SdkSamplingBackend(model_ref)
+        backend = LazySdkSamplingBackend(model_ref)
     print(
         f"tool-proxy backend={backend.name} model_ref={model_ref or '<request-model>'}",
         flush=True,

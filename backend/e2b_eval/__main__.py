@@ -31,6 +31,7 @@ from backend.e2b_eval.e2b_eval import (
     OFFICIAL_N_TASKS,
     run_e2b_eval,
 )
+from backend.e2b_eval.e2b_proxy_manager import DEFAULT_TIMEOUT_SEC
 from backend.tinker.pricing import price_per_1m
 
 
@@ -46,6 +47,18 @@ def main() -> int:
     parser.add_argument("--n-concurrent", type=int, default=OFFICIAL_N_CONCURRENT)
     parser.add_argument("--n-attempts", type=int, default=1)
     parser.add_argument("--step-limit", type=int, default=OFFICIAL_STEP_LIMIT)
+    parser.add_argument(
+        "--proxy-timeout-sec",
+        type=int,
+        default=DEFAULT_TIMEOUT_SEC,
+        help="E2B proxy sandbox lifetime; use <=3600 for Hobby smoke tests",
+    )
+    parser.add_argument(
+        "--task-sandbox-timeout-sec",
+        type=int,
+        default=None,
+        help="use <=3600 for a non-official E2B Hobby functional smoke test",
+    )
     args = parser.parse_args()
 
     if not os.environ.get("TINKER_API_KEY"):
@@ -66,6 +79,8 @@ def main() -> int:
             n_concurrent=args.n_concurrent,
             n_attempts=args.n_attempts,
             step_limit=args.step_limit,
+            proxy_timeout_sec=args.proxy_timeout_sec,
+            task_sandbox_timeout_sec=args.task_sandbox_timeout_sec,
         )
     )
 
@@ -90,6 +105,13 @@ def main() -> int:
         "n_concurrent": args.n_concurrent,
         "n_attempts": args.n_attempts,
         "step_limit": args.step_limit,
+        "proxy_max_tokens": int(os.environ.get("TINKER_PROXY_MAX_TOKENS", "4096")),
+        "task_sandbox_timeout_sec": args.task_sandbox_timeout_sec,
+        "evaluation_mode": (
+            "hobby-functional-smoke-test"
+            if args.task_sandbox_timeout_sec is not None
+            else "official-timeout-policy"
+        ),
     }
     (run_dir / "tinker_cost_estimate.json").write_text(
         json.dumps(cost, indent=2), encoding="utf-8"

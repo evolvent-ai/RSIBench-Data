@@ -24,6 +24,9 @@ real training and evaluation chain. The agent is given a wall-clock budget and
 a Tinker cost budget, then iteratively creates training data, launches LoRA SFT,
 evaluates the resulting checkpoint, and selects a final submission.
 
+For a paper-faithful protocol, a cost-aware smoke test, and an explanation of
+the framework boundaries, see [`docs/REPLICATION_GUIDE.md`](docs/REPLICATION_GUIDE.md).
+
 ## System Overview
 
 <p align="center">

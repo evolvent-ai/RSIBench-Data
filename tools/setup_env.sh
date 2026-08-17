@@ -2,7 +2,11 @@
 set -euo pipefail
 
 if ! command -v uv >/dev/null 2>&1; then
-  python3 -m pip install --user uv
+  # `pip install --user` is unavailable when the caller is already inside a
+  # virtual environment. Keep the bootstrap isolated inside this repository.
+  python3 -m venv .uv-bootstrap
+  .uv-bootstrap/bin/python -m pip install uv
+  export PATH="$PWD/.uv-bootstrap/bin:$PATH"
 fi
 
 uv venv --python 3.12 --allow-existing .venv
