@@ -19,7 +19,7 @@ from typing import Any
 
 from harbor import Job, JobConfig
 from harbor.models.environment_type import EnvironmentType
-from harbor.models.job.config import DatasetConfig
+from harbor.models.job.config import DatasetConfig, RetryConfig
 from harbor.models.trial.config import AgentConfig, EnvironmentConfig
 
 from backend.e2b_eval import e2b_proxy_manager
@@ -37,6 +37,24 @@ OFFICIAL_N_CONCURRENT = 32
 OFFICIAL_STEP_LIMIT = 200
 TINKER_PROXY_MAX_CONTEXT_TOKENS = 65536
 TINKER_PROXY_MAX_TOKENS = 4096
+RETRYABLE_INFRA_EXCEPTION_TYPES = frozenset(
+    {
+        "ProtocolError",
+        "LocalProtocolError",
+        "RemoteProtocolError",
+        "ConnectionNotAvailable",
+        "StreamClosed",
+        "ConnectError",
+        "ConnectTimeout",
+        "PoolTimeout",
+        "ProxyError",
+        "ReadError",
+        "ReadTimeout",
+        "WriteError",
+        "WriteTimeout",
+        "SandboxNotFoundException",
+    }
+)
 
 
 def build_dataset_config(
@@ -149,11 +167,15 @@ def build_job_config(
     n_tasks: int = OFFICIAL_N_TASKS,
     n_concurrent: int = OFFICIAL_N_CONCURRENT,
     n_attempts: int = 1,
+    infra_retries: int = 0,
     step_limit: int = OFFICIAL_STEP_LIMIT,
     access_key: str | None = None,
     task_ids: list[str] | None = None,
 ) -> JobConfig:
     """E2B JobConfig whose agent talks to the proxy sandbox."""
+    if infra_retries < 0:
+        raise ValueError("infra_retries must be non-negative")
+
     agent_config = build_agent_config(
         harbor_agent=harbor_agent,
         model_path=model_path,
@@ -163,6 +185,15 @@ def build_job_config(
         step_limit=step_limit,
         access_key=access_key,
     )
+    job_config_kwargs: dict[str, Any] = {}
+    if infra_retries:
+        job_config_kwargs["retry"] = RetryConfig(
+            max_retries=infra_retries,
+            include_exceptions=set(RETRYABLE_INFRA_EXCEPTION_TYPES),
+            min_wait_sec=10,
+            max_wait_sec=30,
+        )
+
     return JobConfig(
         job_name=job_name,
         jobs_dir=jobs_dir,
@@ -172,6 +203,7 @@ def build_job_config(
         agents=[agent_config],
         datasets=[build_dataset_config(harbor_dataset, n_tasks, task_ids)],
         environment=EnvironmentConfig(type=EnvironmentType.E2B, delete=True),
+        **job_config_kwargs,
     )
 
 
@@ -233,6 +265,7 @@ async def run_e2b_eval(
     n_tasks: int = OFFICIAL_N_TASKS,
     n_concurrent: int = OFFICIAL_N_CONCURRENT,
     n_attempts: int = 1,
+    infra_retries: int = 0,
     step_limit: int = OFFICIAL_STEP_LIMIT,
     proxy_timeout_sec: int = e2b_proxy_manager.DEFAULT_TIMEOUT_SEC,
     proxy_backend: str = e2b_proxy_manager.PROXY_BACKEND_AUTO,
@@ -264,6 +297,7 @@ async def run_e2b_eval(
             n_tasks=n_tasks,
             n_concurrent=n_concurrent,
             n_attempts=n_attempts,
+            infra_retries=infra_retries,
             step_limit=step_limit,
             access_key=access_key,
             task_ids=task_ids,

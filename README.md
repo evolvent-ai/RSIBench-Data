@@ -601,6 +601,11 @@ in the configured Harbor dataset order by default; Terminal-Bench 2.0 evaluates
 89 tasks. Official subsets and public base-run artifacts are analysis-only and
 cannot be used as training-data sources.
 
+Set `DGB_INFRA_RETRIES=1` in `.env` or the session environment to retry once on
+allowlisted transient Harbor/E2B transport errors such as `ProtocolError`.
+The default is `0`, so existing sessions preserve their current no-retry
+behavior. `AgentTimeoutError` is not retried by this setting.
+
 ## Evaluation Runtime
 
 Each attempt creates and tears down its own E2B sandboxes: one tool-call proxy

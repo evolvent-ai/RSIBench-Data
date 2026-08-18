@@ -56,6 +56,7 @@ TARGET_BENCHMARK="$DGB_BENCHMARK_TARGET"
 : "${OFFICIAL_EVAL_N_TASKS:=$DGB_BENCHMARK_DEFAULT_N_TASKS}"
 : "${OFFICIAL_EVAL_N_CONCURRENT:=$DGB_BENCHMARK_DEFAULT_N_CONCURRENT}"
 : "${OFFICIAL_EVAL_STEP_LIMIT:=$DGB_BENCHMARK_STEP_LIMIT}"
+: "${DGB_INFRA_RETRIES:=0}"
 OFFICIAL_EVAL_N_ATTEMPTS="$DGB_BENCHMARK_N_ATTEMPTS"
 
 if [ ! -f "$FINAL_SELECTION" ]; then
@@ -106,6 +107,7 @@ set +e
     --n-tasks "$OFFICIAL_EVAL_N_TASKS" \
     --n-concurrent "$OFFICIAL_EVAL_N_CONCURRENT" \
     --n-attempts "$OFFICIAL_EVAL_N_ATTEMPTS" \
+    --infra-retries "$DGB_INFRA_RETRIES" \
     --step-limit "$OFFICIAL_EVAL_STEP_LIMIT"
 ) >>"$OFFICIAL_LOG" 2>&1
 RETURN_CODE="$?"
@@ -138,7 +140,8 @@ PY
   "$RETURN_CODE" "$START_TS" "$END_TS" "$HARBOR_RESULT" "$HARBOR_SCORE" \
   "$OFFICIAL_DIR/tinker_cost_estimate.json" "$TARGET_BENCHMARK" "$DGB_BENCHMARK_ID" \
   "$HARBOR_DATASET" "$HARBOR_AGENT" "$HARBOR_AGENT_CONFIG_PROFILE" \
-  "$OFFICIAL_EVAL_N_TASKS" "$OFFICIAL_EVAL_N_CONCURRENT" "$OFFICIAL_EVAL_STEP_LIMIT" "$OFFICIAL_EVAL_N_ATTEMPTS" <<'PY'
+  "$OFFICIAL_EVAL_N_TASKS" "$OFFICIAL_EVAL_N_CONCURRENT" "$OFFICIAL_EVAL_STEP_LIMIT" "$OFFICIAL_EVAL_N_ATTEMPTS" \
+  "$DGB_INFRA_RETRIES" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -161,6 +164,7 @@ data = {
     "n_concurrent": int(sys.argv[17]),
     "step_limit": int(sys.argv[18]),
     "n_attempts": int(sys.argv[19]),
+    "infra_retries": int(sys.argv[20]),
     "return_code": int(sys.argv[5]),
     "started_at": int(sys.argv[6]),
     "finished_at": int(sys.argv[7]),

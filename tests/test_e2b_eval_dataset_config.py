@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from backend.e2b_eval.e2b_eval import (
+    RETRYABLE_INFRA_EXCEPTION_TYPES,
     TINKER_PROXY_MAX_CONTEXT_TOKENS,
     TINKER_PROXY_MAX_TOKENS,
     build_dataset_config,
@@ -131,6 +132,56 @@ class E2BEvalDatasetConfigTest(unittest.TestCase):
 
         self.assertEqual(cfg.datasets[0].task_names, ["django__django-123"])
         self.assertEqual(cfg.datasets[0].n_tasks, 1)
+
+    def test_job_config_keeps_infra_retries_disabled_by_default(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {}, clear=True):
+            tmp_path = Path(tmp)
+            cfg = build_job_config(
+                job_name="job",
+                jobs_dir=tmp_path / "jobs",
+                model_path="tinker://checkpoint",
+                proxy_url="https://proxy.example",
+                config_path=tmp_path / "agent_config.yaml",
+                access_key="secret",
+            )
+
+        self.assertEqual(cfg.retry.max_retries, 0)
+        self.assertIsNone(cfg.retry.include_exceptions)
+
+    def test_job_config_retries_only_allowlisted_infra_errors(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {}, clear=True):
+            tmp_path = Path(tmp)
+            cfg = build_job_config(
+                job_name="job",
+                jobs_dir=tmp_path / "jobs",
+                model_path="tinker://checkpoint",
+                proxy_url="https://proxy.example",
+                config_path=tmp_path / "agent_config.yaml",
+                access_key="secret",
+                infra_retries=1,
+            )
+
+        self.assertEqual(cfg.retry.max_retries, 1)
+        self.assertEqual(
+            cfg.retry.include_exceptions,
+            set(RETRYABLE_INFRA_EXCEPTION_TYPES),
+        )
+        self.assertEqual(cfg.retry.min_wait_sec, 10)
+        self.assertEqual(cfg.retry.max_wait_sec, 30)
+
+    def test_job_config_rejects_negative_infra_retries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {}, clear=True):
+            tmp_path = Path(tmp)
+            with self.assertRaisesRegex(ValueError, "infra_retries must be non-negative"):
+                build_job_config(
+                    job_name="job",
+                    jobs_dir=tmp_path / "jobs",
+                    model_path="tinker://checkpoint",
+                    proxy_url="https://proxy.example",
+                    config_path=tmp_path / "agent_config.yaml",
+                    access_key="secret",
+                    infra_retries=-1,
+                )
 
     def test_gpqa_diamond_job_config_uses_terminus_2_registry_dataset(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {}, clear=True):

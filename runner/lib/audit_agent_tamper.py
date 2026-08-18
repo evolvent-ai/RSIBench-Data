@@ -322,7 +322,11 @@ def audit_budget_state(
             )
         if item.get("harbor_result_path") not in (None, expected_harbor["path"]):
             errors.append(f"iteration {attempt_id} harbor_result_path mismatch")
-        if expected_status == "completed" and expected_score is not None:
+        if (
+            expected_status == "completed"
+            and expected_score is not None
+            and item.get("evaluation_scope") != "subset"
+        ):
             scored.append({"attempt_id": attempt_id, "attempt_run_id": attempt_run_id, "harbor_score": expected_score})
 
     if not scores_equal(state.get("estimated_tinker_usd_used"), used_cost):

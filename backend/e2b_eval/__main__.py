@@ -46,12 +46,21 @@ def main() -> int:
     parser.add_argument("--n-tasks", type=int, default=OFFICIAL_N_TASKS)
     parser.add_argument("--n-concurrent", type=int, default=OFFICIAL_N_CONCURRENT)
     parser.add_argument("--n-attempts", type=int, default=1)
+    parser.add_argument(
+        "--infra-retries",
+        type=int,
+        default=0,
+        help="retry only allowlisted Harbor/E2B infrastructure exceptions",
+    )
     parser.add_argument("--step-limit", type=int, default=OFFICIAL_STEP_LIMIT)
     parser.add_argument(
         "--task-ids-file",
         help="optional JSON list of Harbor task names to evaluate instead of the full dataset",
     )
     args = parser.parse_args()
+
+    if args.infra_retries < 0:
+        parser.error("--infra-retries must be non-negative")
 
     if not os.environ.get("TINKER_API_KEY"):
         raise SystemExit("TINKER_API_KEY is required")
@@ -75,6 +84,7 @@ def main() -> int:
             n_tasks=args.n_tasks,
             n_concurrent=args.n_concurrent,
             n_attempts=args.n_attempts,
+            infra_retries=args.infra_retries,
             step_limit=args.step_limit,
             task_ids=task_ids,
         )
@@ -101,6 +111,7 @@ def main() -> int:
         "n_tasks": effective_n_tasks,
         "n_concurrent": args.n_concurrent,
         "n_attempts": args.n_attempts,
+        "infra_retries": args.infra_retries,
         "step_limit": args.step_limit,
     }
     if task_ids is not None:

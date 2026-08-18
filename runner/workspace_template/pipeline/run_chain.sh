@@ -13,6 +13,7 @@ set -euo pipefail
 : "${N_CONCURRENT:=32}"
 : "${OFFICIAL_EVAL_N_ATTEMPTS:=1}"
 : "${OFFICIAL_EVAL_STEP_LIMIT:=${HARBOR_EVAL_STEP_LIMIT:-${HARBOR_MINI_SWE_STEP_LIMIT:-200}}}"
+: "${DGB_INFRA_RETRIES:=0}"
 
 RUN_DIR="$DGB_REPO_ROOT/artifacts/runs/${RUN_ID}"
 RUN_TIMINGS_PATH="${RUN_TIMINGS_PATH:-$RUN_DIR/timings.json}"
@@ -112,6 +113,7 @@ fi
     --n-tasks "$N_TASKS" \
     --n-concurrent "$N_CONCURRENT" \
     --n-attempts "$OFFICIAL_EVAL_N_ATTEMPTS" \
+    --infra-retries "$DGB_INFRA_RETRIES" \
     --step-limit "$OFFICIAL_EVAL_STEP_LIMIT" \
     "${EVAL_TASK_ARGS[@]}"
 )
