@@ -136,7 +136,7 @@ class TamperAuditTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertEqual(self.read_audit()["status"], "clean")
 
-    def test_budget_state_best_attempt_ignores_subset_scores(self) -> None:
+    def test_budget_state_ignores_subset_evaluation_metadata(self) -> None:
         budget_state = self.write_consistent_budget_state()
         data = json.loads(budget_state.read_text(encoding="utf-8"))
         full_iteration = data["iterations"][0]
@@ -155,12 +155,12 @@ class TamperAuditTests(unittest.TestCase):
                 "attempt_id": subset_attempt_id,
                 "attempt_run_id": subset_run_id,
                 "return_code": 0,
-                "status": "completed",
+                "status": "failed",
                 "evaluation_scope": "subset",
                 "run_config": {},
                 "timings": full_iteration["timings"],
-                "harbor_score": 1.0,
-                "harbor_errors": 0,
+                "harbor_score": 0.0,
+                "harbor_errors": 7,
                 "estimated_tinker_usd": 0.5,
             }
         )
