@@ -114,6 +114,39 @@ class TinkerBudgetEstimateTest(unittest.TestCase):
             user_metadata={"purpose": "test"},
         )
 
+    def test_fireworks_training_validates_pricing_before_remote_session(self) -> None:
+        trainer = _load_script_module(
+            "fireworks_training_pricing_preflight_test",
+            "backend/tinker/train_lora_sft.py",
+        )
+        args = types.SimpleNamespace(
+            run_id="fw-pricing-preflight",
+            model="Qwen/Qwen3.5-9B",
+            training_backend="fireworks",
+            training_base_url="https://example.test/serverless",
+            train_data="unused.jsonl",
+            output="unused.json",
+            max_steps=1,
+            batch_size=1,
+            gradient_accumulation_steps=1,
+        )
+
+        with patch.object(trainer, "parse_args", return_value=args), patch.object(
+            trainer,
+            "create_service_client",
+        ) as create_service_client, patch.dict(
+            "os.environ",
+            {"FIREWORKS_API_KEY": "fw_test"},
+            clear=True,
+        ):
+            with self.assertRaisesRegex(
+                ValueError,
+                "FIREWORKS_SERVERLESS_TRAIN_USD_PER_1M",
+            ):
+                trainer.main()
+
+        create_service_client.assert_not_called()
+
     def test_fireworks_training_writes_sampler_session_metadata(self) -> None:
         trainer = _load_script_module("fireworks_training_main_test", "backend/tinker/train_lora_sft.py")
 

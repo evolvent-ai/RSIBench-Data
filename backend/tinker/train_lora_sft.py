@@ -77,6 +77,15 @@ def main() -> int:
     if args.gradient_accumulation_steps < 1:
         raise SystemExit("--gradient-accumulation-steps must be >= 1")
 
+    # Validate provider accounting before constructing the service client. A
+    # Fireworks service client can create a paid remote training session, so a
+    # missing/invalid rate must fail before any provider-side work starts.
+    price_per_1m(
+        args.model,
+        "train",
+        backend=args.training_backend,
+    )
+
     output_path = Path(args.output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
