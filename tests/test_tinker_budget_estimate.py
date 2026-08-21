@@ -36,6 +36,20 @@ class FakeTokenizer:
 
 
 class TinkerBudgetEstimateTest(unittest.TestCase):
+    def test_fireworks_checkpoint_name_reserves_session_suffix(self) -> None:
+        trainer = _load_script_module(
+            "fireworks_checkpoint_name_test",
+            "backend/tinker/train_lora_sft.py",
+        )
+
+        name = trainer.fireworks_checkpoint_name(
+            "RSIBench_Data/Very_Long_Run_Name_That_Would_Exceed_The_FireTitan_DNS_Label_Limit"
+        )
+
+        self.assertLessEqual(len(name), 54)
+        self.assertRegex(name, r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
+        self.assertLessEqual(len(f"{name}-deadbeef"), 63)
+
     def test_default_qwen36_pricing_and_env_override(self) -> None:
         pricing = _load_script_module("tinker_pricing_test", "backend/tinker/pricing.py")
 
@@ -143,7 +157,9 @@ class TinkerBudgetEstimateTest(unittest.TestCase):
             )
             args = types.SimpleNamespace(
                 run_id="fw-smoke",
-                model="Qwen/Qwen3.5-35B-A3B-Base",
+                model="Qwen/Qwen3.5-9B",
+                training_model="accounts/fireworks/models/qwen3p5-9b",
+                tokenizer_model="Qwen/Qwen3.5-9B",
                 training_backend="fireworks",
                 training_base_url="https://example.test/serverless",
                 train_data=str(train_data),
@@ -170,12 +186,39 @@ class TinkerBudgetEstimateTest(unittest.TestCase):
                 trainer,
                 "create_service_client",
                 return_value=service_client,
-            ), patch.dict("os.environ", rate_env, clear=True), patch("builtins.print"):
+            ), patch.object(
+                trainer.AutoTokenizer,
+                "from_pretrained",
+                return_value=FakeTokenizer(),
+            ) as tokenizer_loader, patch.dict(
+                "os.environ", rate_env, clear=True
+            ), patch(
+                "builtins.print"
+            ):
                 self.assertEqual(trainer.main(), 0)
 
             metadata = json.loads(output.read_text(encoding="utf-8"))
 
+        service_client.create_lora_training_client.assert_called_once_with(
+            base_model="accounts/fireworks/models/qwen3p5-9b",
+            rank=8,
+            seed=0,
+        )
+        tokenizer_loader.assert_called_once_with(
+            "Qwen/Qwen3.5-9B",
+            trust_remote_code=True,
+        )
+        training_client.save_weights_for_sampler.assert_called_once_with(
+            "fw-smoke",
+            ttl_seconds=None,
+        )
+        training_client.save_state.assert_called_once_with(
+            "fw-smoke-resume",
+            ttl_seconds=None,
+        )
         self.assertEqual(metadata["training_backend"], "fireworks")
+        self.assertEqual(metadata["base_model"], "Qwen/Qwen3.5-9B")
+        self.assertEqual(metadata["training_model"], "accounts/fireworks/models/qwen3p5-9b")
         self.assertEqual(metadata["model_path"], "tinker://sampler/checkpoint")
         self.assertEqual(metadata["training_checkpoint"], "tinker://training/checkpoint")
         self.assertEqual(metadata["training_session_id"], "ts-test-session")

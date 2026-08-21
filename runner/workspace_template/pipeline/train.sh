@@ -5,6 +5,8 @@ set -euo pipefail
 : "${RUN_ID:?set by run_attempt.sh}"
 : "${TRAIN_DATA:?set by run_attempt.sh}"
 : "${MODEL:=Qwen/Qwen3.5-35B-A3B-Base}"
+: "${TRAINING_MODEL:=$MODEL}"
+: "${TRAINING_TOKENIZER_MODEL:=$MODEL}"
 : "${TRAINING_BACKEND:=tinker}"
 
 : "${TRAIN_MAX_STEPS:=1}"
@@ -26,6 +28,8 @@ args=(
   python3 "$DGB_REPO_ROOT/backend/tinker/train_lora_sft.py"
   --run-id "$RUN_ID"
   --model "$MODEL"
+  --training-model "$TRAINING_MODEL"
+  --tokenizer-model "$TRAINING_TOKENIZER_MODEL"
   --training-backend "$TRAINING_BACKEND"
   --train-data "$TRAIN_DATA"
   --output "$TRAIN_METADATA_PATH"

@@ -23,6 +23,12 @@ TRAINING_BACKEND=fireworks
 FIREWORKS_API_KEY=<your-api-key>
 E2B_API_KEY=<your-e2b-key>
 
+# The benchmark/pricing model, provider training resource, and tokenizer must
+# describe the same underlying model.
+TARGET_MODEL=Qwen/Qwen3.5-9B
+TRAINING_MODEL=accounts/fireworks/models/qwen3p5-9b
+TRAINING_TOKENIZER_MODEL=Qwen/Qwen3.5-9B
+
 # Optional; this is the default endpoint.
 FIREWORKS_SERVERLESS_BASE_URL=https://api.fireworks.ai/training/v1/serverless
 
@@ -47,11 +53,13 @@ bash tools/check_environment.sh
 `TINKER_COST_BUDGET_USD` variable remains accepted for existing Tinker runs.
 
 ```bash
-RUN_ID=qwen35base-fireworks-001 \
+RUN_ID=qwen35-9b-fireworks-001 \
 DATA_AGENT_HARNESS=codex \
 TRAINING_BACKEND=fireworks \
 TRAINING_COST_BUDGET_USD=25 \
-TARGET_MODEL=Qwen/Qwen3.5-35B-A3B-Base \
+TARGET_MODEL=Qwen/Qwen3.5-9B \
+TRAINING_MODEL=accounts/fireworks/models/qwen3p5-9b \
+TRAINING_TOKENIZER_MODEL=Qwen/Qwen3.5-9B \
 TARGET_BENCHMARK=swe-bench-verified \
 WALL_TIME_BUDGET_SEC=14400 \
 RUN_OFFICIAL_EVAL=1 \
@@ -60,8 +68,9 @@ bash runner/run_session.sh
 
 Each attempt writes:
 
-- `training_metadata.json`: backend, sampler checkpoint, session ID, tokenizer,
-  resumable training checkpoint, token usage, and estimated training cost.
+- `training_metadata.json`: backend, provider training model, sampler checkpoint,
+  session ID, tokenizer, resumable training checkpoint, token usage, and
+  estimated training cost.
 - `training_cost_estimate.json`: actual Harbor prompt/completion token totals and
   the corresponding sampling-cost estimate.
 - `harbor/jobs/*/result.json`: benchmark score and errors.
@@ -81,6 +90,14 @@ Changing `TRAINING_BACKEND` affects only training and checkpoint sampling:
 3. The E2B proxy reconnects to that Fireworks training session.
 4. Harbor runs the same benchmark tasks against the proxy.
 5. RSIBench-Data records scores and enforces the configured provider budget.
+
+Fireworks does not accept a Hugging Face repository ID as the training base
+model and does not resolve its tokenizer server-side. Keep `TARGET_MODEL` as
+the Hugging Face identifier, set `TRAINING_MODEL` to the corresponding
+`accounts/<account>/models/<model>` resource, and set
+`TRAINING_TOKENIZER_MODEL` to the Hugging Face tokenizer. A valid training
+shape alone is not sufficient for this endpoint: the model also needs an
+available shared serverless trainer.
 
 Tinker remains the default, and legacy Tinker artifact and budget-state names
 remain readable so existing runs do not need migration.

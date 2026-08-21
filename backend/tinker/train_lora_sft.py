@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -14,6 +15,7 @@ from typing import Any
 
 import tinker
 from tinker import types
+from transformers import AutoTokenizer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pricing import price_per_1m
@@ -27,6 +29,17 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--model", default="Qwen/Qwen3.5-35B-A3B-Base")
+    parser.add_argument(
+        "--training-model",
+        help=(
+            "Provider-specific base model identifier. Defaults to --model; "
+            "Fireworks expects accounts/<account>/models/<model>."
+        ),
+    )
+    parser.add_argument(
+        "--tokenizer-model",
+        help="Hugging Face tokenizer identifier. Defaults to --model.",
+    )
     parser.add_argument(
         "--training-backend",
         choices=TRAINING_BACKENDS,
@@ -73,12 +86,18 @@ def main() -> int:
         base_url=args.training_base_url,
         user_metadata={"purpose": "rsibench-data-train", "run_id": args.run_id},
     )
+    training_model = args.training_model or args.model
+    tokenizer_model = args.tokenizer_model or args.model
     training_client = service_client.create_lora_training_client(
-        base_model=args.model,
+        base_model=training_model,
         rank=args.lora_rank,
         seed=args.seed,
     )
-    tokenizer = training_client.get_tokenizer()
+    tokenizer = get_training_tokenizer(
+        training_client,
+        backend=args.training_backend,
+        tokenizer_model=tokenizer_model,
+    )
     raw_records = read_jsonl(Path(args.train_data), max_records=args.max_records)
     examples, skipped = build_tinker_data(
         raw_records,
@@ -144,11 +163,16 @@ def main() -> int:
         )
 
     save_name = args.save_name or f"rsibench-data-{safe_name(args.run_id)}-{int(time.time())}"
+    if args.training_backend == "fireworks":
+        save_name = fireworks_checkpoint_name(save_name)
     ttl_seconds = args.save_ttl_seconds if args.save_ttl_seconds > 0 else None
     save_result = training_client.save_weights_for_sampler(save_name, ttl_seconds=ttl_seconds).result()
     training_checkpoint = None
     if args.training_backend == "fireworks":
-        training_checkpoint = training_client.save_state(f"{save_name}-resume").result().path
+        training_checkpoint = training_client.save_state(
+            f"{save_name}-resume",
+            ttl_seconds=ttl_seconds,
+        ).result().path
     finished_at = int(time.time())
     write_metadata(
         output_path,
@@ -159,7 +183,7 @@ def main() -> int:
         model_path=save_result.path,
         training_checkpoint=training_checkpoint,
         training_session_id=getattr(service_client, "training_session_id", None),
-        tokenizer_model=getattr(tokenizer, "name_or_path", None) or args.model,
+        tokenizer_model=getattr(tokenizer, "name_or_path", None) or tokenizer_model,
         raw_records=len(raw_records),
         train_examples=len(examples),
         skipped_examples=skipped,
@@ -200,6 +224,19 @@ def create_service_client(
             base_url=base_url,
             user_metadata=user_metadata,
         )
+    raise ValueError(f"unsupported training backend: {backend!r}")
+
+
+def get_training_tokenizer(
+    training_client: Any,
+    *,
+    backend: str,
+    tokenizer_model: str,
+) -> Any:
+    if backend == "tinker":
+        return training_client.get_tokenizer()
+    if backend == "fireworks":
+        return AutoTokenizer.from_pretrained(tokenizer_model, trust_remote_code=True)
     raise ValueError(f"unsupported training backend: {backend!r}")
 
 
@@ -403,6 +440,7 @@ def write_metadata(
         "training_checkpoint": training_checkpoint,
         "tokenizer_model": tokenizer_model,
         "base_model": args.model,
+        "training_model": getattr(args, "training_model", None) or args.model,
         "model_path": model_path,
         "started_at": started_at,
         "finished_at": finished_at,
@@ -431,6 +469,16 @@ def write_metadata(
 def safe_name(value: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9_.-]+", "-", value).strip("-")
     return cleaned or "run"
+
+
+def fireworks_checkpoint_name(value: str, max_length: int = 54) -> str:
+    """Return a DNS label with room for FireTitan's ``-<session_id>`` suffix."""
+    cleaned = re.sub(r"[^a-z0-9-]+", "-", value.lower()).strip("-") or "run"
+    if len(cleaned) <= max_length:
+        return cleaned
+    digest = hashlib.sha256(value.encode("utf-8")).hexdigest()[:8]
+    prefix = cleaned[: max_length - len(digest) - 1].rstrip("-")
+    return f"{prefix}-{digest}"
 
 
 def json_safe(value: Any) -> Any:

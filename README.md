@@ -169,6 +169,9 @@ budget guard:
 TRAINING_BACKEND=fireworks
 FIREWORKS_API_KEY=...
 E2B_API_KEY=...
+TARGET_MODEL=Qwen/Qwen3.5-9B
+TRAINING_MODEL=accounts/fireworks/models/qwen3p5-9b
+TRAINING_TOKENIZER_MODEL=Qwen/Qwen3.5-9B
 FIREWORKS_SERVERLESS_PREFILL_USD_PER_1M=...
 FIREWORKS_SERVERLESS_SAMPLE_USD_PER_1M=...
 FIREWORKS_SERVERLESS_TRAIN_USD_PER_1M=...
@@ -177,6 +180,8 @@ FIREWORKS_SERVERLESS_TRAIN_USD_PER_1M=...
 Fireworks Serverless Training is currently private preview. See
 [`docs/fireworks_serverless_training.md`](docs/fireworks_serverless_training.md)
 for the integration contract, metadata requirements, and a complete run example.
+`TARGET_MODEL` remains the Hugging Face model used for token accounting;
+`TRAINING_MODEL` is the corresponding provider resource passed to Fireworks.
 
 The model names and API-version strings below are **example values**, not a
 compatibility guarantee. Providers and account entitlements change over time:
@@ -609,7 +614,7 @@ training backend:
 The proxy uses the Tinker SDK `SamplingClient` by default for both saved
 `tinker://.../sampler_weights/...` checkpoints and base model names such as
 `Qwen/Qwen3.5-35B-A3B-Base`. The first SDK-backed evaluation builds the fixed
-E2B template `rsibench-data-training-proxy-v2`; subsequent runs reuse it.
+E2B template `rsibench-data-training-proxy-v3`; subsequent runs reuse it.
 
 ### Direct Checkpoint Evaluation
 
