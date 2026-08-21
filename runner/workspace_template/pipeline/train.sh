@@ -21,7 +21,13 @@ set -euo pipefail
 : "${TRAIN_MAX_RECORDS:=0}"
 : "${TRAIN_ON_ALL_ASSISTANT:=0}"
 
-TRAIN_METADATA_PATH="${TRAIN_METADATA_PATH:-$DGB_REPO_ROOT/artifacts/runs/${RUN_ID}/training_metadata.json}"
+if [ -z "${TRAIN_METADATA_PATH:-}" ]; then
+  if [ "$TRAINING_BACKEND" = "tinker" ]; then
+    TRAIN_METADATA_PATH="$DGB_REPO_ROOT/artifacts/runs/${RUN_ID}/tinker_train_metadata.json"
+  else
+    TRAIN_METADATA_PATH="$DGB_REPO_ROOT/artifacts/runs/${RUN_ID}/training_metadata.json"
+  fi
+fi
 mkdir -p "$(dirname "$TRAIN_METADATA_PATH")"
 
 args=(

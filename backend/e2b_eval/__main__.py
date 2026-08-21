@@ -13,7 +13,8 @@ backend automatically.
 Reads the selected backend key + E2B_API_KEY from the env. Writes, under <run-dir>, the
 exact files runner/lib/update_budget_state.py consumes:
   harbor/jobs/<job>/result.json   (Harbor JobResult: score + n_errors)
-  training_cost_estimate.json      (eval sampling cost from token totals x pricing)
+  tinker_cost_estimate.json        (Tinker eval sampling cost)
+  training_cost_estimate.json      (other-provider eval sampling cost)
 """
 
 import argparse
@@ -68,6 +69,20 @@ def main() -> int:
     if not os.environ.get("E2B_API_KEY"):
         raise SystemExit("E2B_API_KEY is required")
 
+    # Resolve all accounting inputs before starting E2B sandboxes or issuing
+    # provider sampling calls. Fireworks rates are account-specific and must
+    # fail locally rather than after a paid evaluation has completed.
+    prefill_usd_per_1m = price_per_1m(
+        args.base_model,
+        "prefill",
+        backend=args.training_backend,
+    )
+    sample_usd_per_1m = price_per_1m(
+        args.base_model,
+        "sample",
+        backend=args.training_backend,
+    )
+
     run_dir = Path(args.run_dir)
     scores, proxy_url = asyncio.run(
         run_e2b_eval(
@@ -92,18 +107,9 @@ def main() -> int:
     # know provider pricing), so price them here with backend/tinker/pricing.py.
     prompt_tokens = int(scores.tokens_in or 0)
     completion_tokens = int(scores.tokens_out or 0)
-    prefill_usd = prompt_tokens / 1_000_000 * price_per_1m(
-        args.base_model,
-        "prefill",
-        backend=args.training_backend,
-    )
-    sample_usd = completion_tokens / 1_000_000 * price_per_1m(
-        args.base_model,
-        "sample",
-        backend=args.training_backend,
-    )
+    prefill_usd = prompt_tokens / 1_000_000 * prefill_usd_per_1m
+    sample_usd = completion_tokens / 1_000_000 * sample_usd_per_1m
     cost = {
-        "training_backend": args.training_backend,
         "prompt_tokens": prompt_tokens,
         "completion_tokens": completion_tokens,
         "estimated_prefill_usd": prefill_usd,
@@ -119,7 +125,14 @@ def main() -> int:
         "n_attempts": args.n_attempts,
         "step_limit": args.step_limit,
     }
-    (run_dir / "training_cost_estimate.json").write_text(
+    if args.training_backend != "tinker":
+        cost["training_backend"] = args.training_backend
+    cost_filename = (
+        "tinker_cost_estimate.json"
+        if args.training_backend == "tinker"
+        else "training_cost_estimate.json"
+    )
+    (run_dir / cost_filename).write_text(
         json.dumps(cost, indent=2), encoding="utf-8"
     )
 

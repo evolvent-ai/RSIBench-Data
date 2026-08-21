@@ -318,7 +318,7 @@ python3 -m backend.e2b_eval \
 ```
 
 Success creates `artifacts/runs/smoke-base-qwen35/harbor/jobs/*/result.json`
-and `training_cost_estimate.json`. Inspect the result before increasing
+and `tinker_cost_estimate.json`. Inspect the result before increasing
 `--n-tasks` to 2 or 3 or starting a full session.
 
 ## Run an Experiment
@@ -654,7 +654,7 @@ python3 -m backend.e2b_eval \
 ```
 
 Direct evaluation starts the proxy sandbox, runs Harbor on E2B, and writes
-`harbor/jobs/*/result.json` plus `training_cost_estimate.json` under the run
+`harbor/jobs/*/result.json` plus `tinker_cost_estimate.json` under the run
 directory. Sampling rates default to `$0.36/M` prefill tokens and `$0.89/M`
 sample tokens. Override them with `TINKER_PROXY_PREFILL_USD_PER_1M` and
 `TINKER_PROXY_SAMPLE_USD_PER_1M`.

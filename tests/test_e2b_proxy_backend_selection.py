@@ -15,6 +15,7 @@ from backend.e2b_eval.e2b_proxy_manager import (
     select_proxy_backend,
 )
 from backend.e2b_eval import tool_proxy
+from backend.e2b_eval import __main__ as e2b_main
 from backend.e2b_eval.tool_proxy import SdkSamplingBackend, select_backend
 
 
@@ -73,6 +74,33 @@ class E2BProxyBackendSelectionTest(unittest.TestCase):
             model_path="tinker://sampler/checkpoint",
             tokenizer=tokenizer,
         )
+
+    def test_fireworks_eval_validates_pricing_before_remote_work(self) -> None:
+        args = types.SimpleNamespace(
+            training_backend="fireworks",
+            base_model="Qwen/Qwen3.5-9B",
+        )
+
+        with patch.object(
+            e2b_main.argparse.ArgumentParser,
+            "parse_args",
+            return_value=args,
+        ), patch.dict(
+            "os.environ",
+            {"FIREWORKS_API_KEY": "fw_test", "E2B_API_KEY": "e2b_test"},
+            clear=True,
+        ), patch.object(
+            e2b_main,
+            "price_per_1m",
+            side_effect=ValueError("missing Fireworks sampling rate"),
+        ), patch.object(
+            e2b_main.asyncio,
+            "run",
+        ) as run_eval:
+            with self.assertRaisesRegex(ValueError, "missing Fireworks sampling rate"):
+                e2b_main.main()
+
+        run_eval.assert_not_called()
 
 
 if __name__ == "__main__":

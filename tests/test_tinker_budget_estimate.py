@@ -122,6 +122,8 @@ class TinkerBudgetEstimateTest(unittest.TestCase):
         args = types.SimpleNamespace(
             run_id="fw-pricing-preflight",
             model="Qwen/Qwen3.5-9B",
+            training_model="accounts/fireworks/models/qwen3p5-9b",
+            tokenizer_model="Qwen/Qwen3.5-9B",
             training_backend="fireworks",
             training_base_url="https://example.test/serverless",
             train_data="unused.jsonl",
@@ -147,6 +149,41 @@ class TinkerBudgetEstimateTest(unittest.TestCase):
 
         create_service_client.assert_not_called()
 
+    def test_fireworks_training_validates_model_resource_before_remote_session(self) -> None:
+        trainer = _load_script_module(
+            "fireworks_training_model_preflight_test",
+            "backend/tinker/train_lora_sft.py",
+        )
+        args = types.SimpleNamespace(
+            run_id="fw-model-preflight",
+            model="Qwen/Qwen3.5-9B",
+            training_model="Qwen/Qwen3.5-9B",
+            tokenizer_model="Qwen/Qwen3.5-9B",
+            training_backend="fireworks",
+            training_base_url="https://example.test/serverless",
+            train_data="unused.jsonl",
+            output="unused.json",
+            max_steps=1,
+            batch_size=1,
+            gradient_accumulation_steps=1,
+        )
+
+        with patch.object(trainer, "parse_args", return_value=args), patch.object(
+            trainer,
+            "create_service_client",
+        ) as create_service_client, patch.dict(
+            "os.environ",
+            {
+                "FIREWORKS_API_KEY": "fw_test",
+                "FIREWORKS_SERVERLESS_TRAIN_USD_PER_1M": "1.0",
+            },
+            clear=True,
+        ):
+            with self.assertRaisesRegex(SystemExit, "accounts/<account>/models/<model>"):
+                trainer.main()
+
+        create_service_client.assert_not_called()
+
     def test_fireworks_training_writes_sampler_session_metadata(self) -> None:
         trainer = _load_script_module("fireworks_training_main_test", "backend/tinker/train_lora_sft.py")
 
@@ -165,9 +202,6 @@ class TinkerBudgetEstimateTest(unittest.TestCase):
         training_client.optim_step.return_value = Future(types.SimpleNamespace(metrics={}))
         training_client.save_weights_for_sampler.return_value = Future(
             types.SimpleNamespace(path="tinker://sampler/checkpoint")
-        )
-        training_client.save_state.return_value = Future(
-            types.SimpleNamespace(path="tinker://training/checkpoint")
         )
         service_client = Mock(training_session_id="ts-test-session")
         service_client.create_lora_training_client.return_value = training_client
@@ -245,15 +279,10 @@ class TinkerBudgetEstimateTest(unittest.TestCase):
             "fw-smoke",
             ttl_seconds=None,
         )
-        training_client.save_state.assert_called_once_with(
-            "fw-smoke-resume",
-            ttl_seconds=None,
-        )
         self.assertEqual(metadata["training_backend"], "fireworks")
         self.assertEqual(metadata["base_model"], "Qwen/Qwen3.5-9B")
         self.assertEqual(metadata["training_model"], "accounts/fireworks/models/qwen3p5-9b")
         self.assertEqual(metadata["model_path"], "tinker://sampler/checkpoint")
-        self.assertEqual(metadata["training_checkpoint"], "tinker://training/checkpoint")
         self.assertEqual(metadata["training_session_id"], "ts-test-session")
         self.assertEqual(metadata["tokenizer_model"], "Qwen/test-tokenizer")
 
@@ -307,6 +336,7 @@ class TinkerBudgetEstimateTest(unittest.TestCase):
             estimate["estimated_train_usd"],
             expected_tokens / 1_000_000 * 1.07,
         )
+        self.assertNotIn("training_backend", estimate)
 
     def test_tinker_datum_shapes_match_cross_entropy_contract(self) -> None:
         trainer = _load_script_module("train_lora_sft_test", "backend/tinker/train_lora_sft.py")

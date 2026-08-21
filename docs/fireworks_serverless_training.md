@@ -69,8 +69,7 @@ bash runner/run_session.sh
 Each attempt writes:
 
 - `training_metadata.json`: backend, provider training model, sampler checkpoint,
-  session ID, tokenizer, resumable training checkpoint, token usage, and
-  estimated training cost.
+  session ID, tokenizer, token usage, and estimated training cost.
 - `training_cost_estimate.json`: actual Harbor prompt/completion token totals and
   the corresponding sampling-cost estimate.
 - `harbor/jobs/*/result.json`: benchmark score and errors.

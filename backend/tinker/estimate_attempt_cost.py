@@ -86,8 +86,7 @@ def estimate_attempt_cost(
     train_price = price_per_1m(model, "train", backend=training_backend)
     prefill_price = price_per_1m(model, "prefill", backend=training_backend)
     sample_price = price_per_1m(model, "sample", backend=training_backend)
-    return {
-        "training_backend": training_backend,
+    estimate = {
         "base_model": model,
         "train_data": str(train_data),
         "raw_records": len(raw_records),
@@ -124,6 +123,9 @@ def estimate_attempt_cost(
             "Eval sampling cost is measured during Harbor eval from actual prompt/output tokens."
         ),
     }
+    if training_backend != "tinker":
+        estimate["training_backend"] = training_backend
+    return estimate
 
 
 def scheduled_train_tokens(

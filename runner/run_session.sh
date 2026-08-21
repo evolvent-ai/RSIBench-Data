@@ -122,17 +122,22 @@ state = {
     "target_benchmark": sys.argv[6],
     "budget": {
         "wall_time_budget_sec": wall_budget,
-        "training_cost_budget_usd": cost_budget,
         "backend": sys.argv[10],
     },
     "started_at": now,
     "elapsed_sec": 0,
     "remaining_wall_time_sec": wall_budget,
-    "estimated_training_usd_used": 0.0,
-    "remaining_training_cost_usd": cost_budget,
     "iterations": [],
     "best_attempt": None,
 }
+if sys.argv[10] == "tinker":
+    state["budget"]["tinker_cost_budget_usd"] = cost_budget
+    state["estimated_tinker_usd_used"] = 0.0
+    state["remaining_tinker_cost_usd"] = cost_budget
+else:
+    state["budget"]["training_cost_budget_usd"] = cost_budget
+    state["estimated_training_usd_used"] = 0.0
+    state["remaining_training_cost_usd"] = cost_budget
 path.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 PY
 fi
@@ -331,7 +336,11 @@ export HARBOR_MINI_SWE_STEP_LIMIT="\$OFFICIAL_EVAL_STEP_LIMIT"
 export EVAL_TIMEOUT_SEC=0
 mkdir -p "\$ATTEMPT_RUN_DIR"
 
-PREFLIGHT_PATH="\$ATTEMPT_DIR/training_preflight_estimate.json"
+if [ "\$TRAINING_BACKEND" = "tinker" ]; then
+  PREFLIGHT_PATH="\$ATTEMPT_DIR/tinker_preflight_estimate.json"
+else
+  PREFLIGHT_PATH="\$ATTEMPT_DIR/training_preflight_estimate.json"
+fi
 python3 "\$REPO_ROOT/backend/tinker/estimate_attempt_cost.py" \
   --model "\$TARGET_MODEL" \
   --training-backend "\$TRAINING_BACKEND" \

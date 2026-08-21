@@ -17,7 +17,13 @@ set -euo pipefail
 
 RUN_DIR="$DGB_REPO_ROOT/artifacts/runs/${RUN_ID}"
 RUN_TIMINGS_PATH="${RUN_TIMINGS_PATH:-$RUN_DIR/timings.json}"
-TRAIN_METADATA_PATH="${TRAIN_METADATA_PATH:-$RUN_DIR/training_metadata.json}"
+if [ -z "${TRAIN_METADATA_PATH:-}" ]; then
+  if [ "$TRAINING_BACKEND" = "tinker" ]; then
+    TRAIN_METADATA_PATH="$RUN_DIR/tinker_train_metadata.json"
+  else
+    TRAIN_METADATA_PATH="$RUN_DIR/training_metadata.json"
+  fi
+fi
 CHAIN_START="$(date +%s)"
 CHAIN_EXIT_CODE=0
 mkdir -p "$RUN_DIR"
@@ -83,7 +89,7 @@ write_timings
 
 # 2) Eval: E2B sandboxes + selected backend + tool-call proxy sandbox.
 #    No local Docker, no local proxy. The CLI writes the harbor result.json under
-#    RUN_DIR/harbor/jobs and the sampling cost to RUN_DIR/training_cost_estimate.json,
+#    RUN_DIR/harbor/jobs and a backend-specific cost artifact,
 #    which runner/lib/update_budget_state.py reads.
 MODEL_PATH="$(python3 - "$TRAIN_METADATA_PATH" <<'PY'
 import json

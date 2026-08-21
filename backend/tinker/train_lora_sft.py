@@ -77,6 +77,14 @@ def main() -> int:
     if args.gradient_accumulation_steps < 1:
         raise SystemExit("--gradient-accumulation-steps must be >= 1")
 
+    training_model = getattr(args, "training_model", None) or args.model
+    tokenizer_model = getattr(args, "tokenizer_model", None) or args.model
+    validate_training_configuration(
+        backend=args.training_backend,
+        training_model=training_model,
+        tokenizer_model=tokenizer_model,
+    )
+
     # Validate provider accounting before constructing the service client. A
     # Fireworks service client can create a paid remote training session, so a
     # missing/invalid rate must fail before any provider-side work starts.
@@ -95,8 +103,6 @@ def main() -> int:
         base_url=args.training_base_url,
         user_metadata={"purpose": "rsibench-data-train", "run_id": args.run_id},
     )
-    training_model = args.training_model or args.model
-    tokenizer_model = args.tokenizer_model or args.model
     training_client = service_client.create_lora_training_client(
         base_model=training_model,
         rank=args.lora_rank,
@@ -176,12 +182,6 @@ def main() -> int:
         save_name = fireworks_checkpoint_name(save_name)
     ttl_seconds = args.save_ttl_seconds if args.save_ttl_seconds > 0 else None
     save_result = training_client.save_weights_for_sampler(save_name, ttl_seconds=ttl_seconds).result()
-    training_checkpoint = None
-    if args.training_backend == "fireworks":
-        training_checkpoint = training_client.save_state(
-            f"{save_name}-resume",
-            ttl_seconds=ttl_seconds,
-        ).result().path
     finished_at = int(time.time())
     write_metadata(
         output_path,
@@ -190,7 +190,6 @@ def main() -> int:
         started_at=started_at,
         finished_at=finished_at,
         model_path=save_result.path,
-        training_checkpoint=training_checkpoint,
         training_session_id=getattr(service_client, "training_session_id", None),
         tokenizer_model=getattr(tokenizer, "name_or_path", None) or tokenizer_model,
         raw_records=len(raw_records),
@@ -210,6 +209,27 @@ def training_api_key(backend: str) -> str:
     if not value:
         raise SystemExit(f"{env_name} is required for training backend {backend!r}")
     return value
+
+
+def validate_training_configuration(
+    *,
+    backend: str,
+    training_model: str,
+    tokenizer_model: str,
+) -> None:
+    if backend == "tinker":
+        return
+    if backend != "fireworks":
+        raise ValueError(f"unsupported training backend: {backend!r}")
+    if not re.fullmatch(r"accounts/[^/]+/models/[^/]+", training_model):
+        raise SystemExit(
+            "Fireworks --training-model must use accounts/<account>/models/<model>; "
+            "keep --model as the matching Hugging Face identifier"
+        )
+    if re.fullmatch(r"accounts/[^/]+/models/[^/]+", tokenizer_model):
+        raise SystemExit(
+            "Fireworks --tokenizer-model must be a Hugging Face tokenizer identifier or local path"
+        )
 
 
 def create_service_client(
@@ -426,7 +446,6 @@ def write_metadata(
     started_at: int,
     finished_at: int | None,
     model_path: str | None,
-    training_checkpoint: str | None = None,
     training_session_id: str | None = None,
     tokenizer_model: str | None = None,
     raw_records: int,
@@ -443,13 +462,7 @@ def write_metadata(
     metadata = {
         "status": status,
         "run_id": args.run_id,
-        "training_backend": args.training_backend,
-        "training_base_url": args.training_base_url if args.training_backend == "fireworks" else None,
-        "training_session_id": training_session_id,
-        "training_checkpoint": training_checkpoint,
-        "tokenizer_model": tokenizer_model,
         "base_model": args.model,
-        "training_model": getattr(args, "training_model", None) or args.model,
         "model_path": model_path,
         "started_at": started_at,
         "finished_at": finished_at,
@@ -472,6 +485,16 @@ def write_metadata(
         "estimated_train_usd": processed_tokens / 1_000_000 * train_usd_per_1m,
         "step_metrics": step_metrics,
     }
+    if args.training_backend == "fireworks":
+        metadata.update(
+            {
+                "training_backend": args.training_backend,
+                "training_base_url": args.training_base_url,
+                "training_session_id": training_session_id,
+                "tokenizer_model": tokenizer_model,
+                "training_model": getattr(args, "training_model", None) or args.model,
+            }
+        )
     path.write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 

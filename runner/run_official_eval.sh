@@ -193,7 +193,6 @@ data = {
     "run_id": sys.argv[2],
     "selected_attempt_run_id": sys.argv[3],
     "model_path": sys.argv[4],
-    "training_backend": sys.argv[20],
     "target_benchmark": sys.argv[11],
     "benchmark_id": sys.argv[12],
     "harbor_dataset": sys.argv[13],
@@ -209,10 +208,12 @@ data = {
     "duration_sec": int(sys.argv[7]) - int(sys.argv[6]),
     "harbor_result_path": sys.argv[8] or None,
     "harbor_score": None if score_arg == "null" else float(score_arg),
-    "training_usage": usage,
 }
 if sys.argv[20] == "tinker":
     data["tinker_usage"] = usage
+else:
+    data["training_backend"] = sys.argv[20]
+    data["training_usage"] = usage
 output.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 print(output)
 PY
