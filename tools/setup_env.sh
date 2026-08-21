@@ -8,6 +8,7 @@ fi
 uv venv --python 3.12 --allow-existing .venv
 source .venv/bin/activate
 uv pip install \
+  'fireworks-ai[training]>=1.2.9' \
   tinker \
   tinker-cookbook \
   'click<8.3' \
@@ -20,5 +21,5 @@ uv pip install \
   'swebench>=4.1.0' \
   'harbor-swebench-multilingual-adapter @ git+https://github.com/harbor-framework/harbor.git#subdirectory=adapters/swebench_multilingual'
 
-echo "RSIBench-Data Tinker environment installed."
-echo "Set TINKER_API_KEY and E2B_API_KEY in .env before running real training or eval."
+echo "RSIBench-Data training environment installed."
+echo "Set E2B_API_KEY and the selected training backend credentials in .env before a real run."

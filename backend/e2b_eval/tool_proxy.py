@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""OpenAI-compatible Tinker proxy, designed to run inside an E2B sandbox.
+"""OpenAI-compatible training-checkpoint proxy, designed to run inside E2B.
 
 The proxy exposes /v1/chat/completions to Harbor benchmark agents and routes to
-the Tinker SDK SamplingClient by default. This supports both tinker:// sampler
+the selected backend's Tinker-compatible SamplingClient. This supports sampler
 checkpoints and base model names, including base-model LoRA checkpoints whose
 underlying base model is not accepted by the OpenAI-compatible chat shim.
 
@@ -27,6 +27,14 @@ TINKER_BASE = os.environ.get(
     "https://tinker.thinkingmachines.dev/services/tinker-prod/oai/api/v1",
 )
 TINKER_KEY = os.environ.get("TINKER_API_KEY", "")
+FIREWORKS_KEY = os.environ.get("FIREWORKS_API_KEY", "")
+TRAINING_BACKEND = os.environ.get("TRAINING_BACKEND", "tinker").strip().lower() or "tinker"
+TRAINING_SESSION_ID = os.environ.get("TRAINING_SESSION_ID", "").strip()
+TOKENIZER_MODEL = os.environ.get("TOKENIZER_MODEL", "").strip()
+FIREWORKS_SERVERLESS_BASE_URL = os.environ.get(
+    "FIREWORKS_SERVERLESS_BASE_URL",
+    "https://api.fireworks.ai/training/v1/serverless",
+).rstrip("/")
 ACCESS_KEY = os.environ.get("PROXY_ACCESS_KEY")
 PORT = int(os.environ.get("PORT", "8000"))
 MODEL_REF = os.environ.get("PROXY_MODEL_REF", "").strip()
@@ -257,26 +265,54 @@ class OaiBackend:
 class SdkSamplingBackend:
     name = "sdk"
 
-    def __init__(self, model_ref: str) -> None:
+    def __init__(self, model_ref: str, training_backend: str = "tinker") -> None:
         self.model_ref = clean_model_ref(model_ref)
+        self.training_backend = training_backend
         if not self.model_ref:
             raise ValueError("PROXY_MODEL_REF is required for SDK backend")
         import tinker
         from tinker import types
 
         self.types = types
-        self.service_client = tinker.ServiceClient(
-            user_metadata={"purpose": "rsibench-data-e2b-proxy"}
-        )
-        if self.model_ref.startswith("tinker://"):
-            self.sampling_client = self.service_client.create_sampling_client(
-                model_path=self.model_ref
+        if training_backend == "fireworks":
+            if not FIREWORKS_KEY:
+                raise RuntimeError("FIREWORKS_API_KEY is required")
+            if not TRAINING_SESSION_ID:
+                raise RuntimeError("TRAINING_SESSION_ID is required for Fireworks sampler checkpoints")
+            if not TOKENIZER_MODEL:
+                raise RuntimeError("TOKENIZER_MODEL is required for Fireworks sampler checkpoints")
+            from fireworks.training.sdk import FiretitanServiceClient
+            from transformers import AutoTokenizer
+
+            self.tokenizer = AutoTokenizer.from_pretrained(
+                TOKENIZER_MODEL,
+                trust_remote_code=True,
             )
+            self.service_client = FiretitanServiceClient(
+                api_key=FIREWORKS_KEY,
+                base_url=FIREWORKS_SERVERLESS_BASE_URL,
+                session_id=TRAINING_SESSION_ID,
+                user_metadata={"purpose": "rsibench-data-e2b-proxy"},
+            )
+            self.sampling_client = self.service_client.create_sampling_client(
+                model_path=self.model_ref,
+                tokenizer=self.tokenizer,
+            )
+        elif training_backend == "tinker":
+            self.service_client = tinker.ServiceClient(
+                user_metadata={"purpose": "rsibench-data-e2b-proxy"}
+            )
+            if self.model_ref.startswith("tinker://"):
+                self.sampling_client = self.service_client.create_sampling_client(
+                    model_path=self.model_ref
+                )
+            else:
+                self.sampling_client = self.service_client.create_sampling_client(
+                    base_model=self.model_ref
+                )
+            self.tokenizer = self.sampling_client.get_tokenizer()
         else:
-            self.sampling_client = self.service_client.create_sampling_client(
-                base_model=self.model_ref
-            )
-        self.tokenizer = self.sampling_client.get_tokenizer()
+            raise ValueError(f"unsupported training backend: {training_backend!r}")
 
     def render_prompt(self, payload: dict[str, Any]) -> str:
         messages = normalize_messages_for_qwen(payload.get("messages") or [])
@@ -344,12 +380,15 @@ class SdkSamplingBackend:
 def create_backend() -> OaiBackend | SdkSamplingBackend:
     model_ref = clean_model_ref(MODEL_REF)
     backend_name = select_backend(model_ref, REQUESTED_BACKEND)
+    if TRAINING_BACKEND == "fireworks" and backend_name != "sdk":
+        raise ValueError("Fireworks serverless training checkpoints require PROXY_BACKEND=sdk")
     if backend_name == "oai":
         backend: OaiBackend | SdkSamplingBackend = OaiBackend(model_ref)
     else:
-        backend = SdkSamplingBackend(model_ref)
+        backend = SdkSamplingBackend(model_ref, training_backend=TRAINING_BACKEND)
     print(
-        f"tool-proxy backend={backend.name} model_ref={model_ref or '<request-model>'}",
+        f"tool-proxy training_backend={TRAINING_BACKEND} backend={backend.name} "
+        f"model_ref={model_ref or '<request-model>'}",
         flush=True,
     )
     return backend
@@ -368,7 +407,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path.rstrip("/").endswith("/models"):
-            model_id = getattr(self.backend, "model_ref", None) or "tinker-proxy"
+            model_id = getattr(self.backend, "model_ref", None) or "training-proxy"
             self._send(
                 200,
                 {
@@ -377,7 +416,7 @@ class Handler(BaseHTTPRequestHandler):
                         {
                             "id": model_id,
                             "object": "model",
-                            "owned_by": "tinker",
+                            "owned_by": TRAINING_BACKEND,
                             "proxy_backend": getattr(self.backend, "name", "unknown"),
                         }
                     ],
@@ -417,8 +456,12 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    if not TINKER_KEY:
+    if TRAINING_BACKEND == "tinker" and not TINKER_KEY:
         raise SystemExit("TINKER_API_KEY is required")
+    if TRAINING_BACKEND == "fireworks" and not FIREWORKS_KEY:
+        raise SystemExit("FIREWORKS_API_KEY is required")
+    if TRAINING_BACKEND not in {"tinker", "fireworks"}:
+        raise SystemExit(f"unsupported TRAINING_BACKEND={TRAINING_BACKEND!r}")
     Handler.backend = create_backend()
     print(f"tool-proxy listening on :{PORT}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

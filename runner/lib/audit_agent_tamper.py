@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from update_budget_state import attempt_status, estimate_tinker_cost, read_harbor_result
+from update_budget_state import attempt_status, estimate_training_cost, read_harbor_result
 
 
 SCHEMA_VERSION = 1
@@ -253,6 +253,14 @@ def audit_budget_state(
         errors.append("budget state iterations must be a list")
         iterations = []
 
+    budget = state.get("budget", {})
+    uses_generic_fields = isinstance(budget, dict) and "training_cost_budget_usd" in budget
+    cost_key = "estimated_training_usd" if uses_generic_fields else "estimated_tinker_usd"
+    detail_key = "training_cost_detail" if uses_generic_fields else "tinker_cost_detail"
+    used_key = "estimated_training_usd_used" if uses_generic_fields else "estimated_tinker_usd_used"
+    remaining_key = "remaining_training_cost_usd" if uses_generic_fields else "remaining_tinker_cost_usd"
+    budget_key = "training_cost_budget_usd" if uses_generic_fields else "tinker_cost_budget_usd"
+
     runs_root = runs_root or path.parent.parent
     used_cost = 0.0
     attempt_ids: set[str] = set()
@@ -296,16 +304,16 @@ def audit_budget_state(
         timings_path = run_dir / "timings.json"
         if not timings_path.is_file():
             errors.append(f"iteration {attempt_id} timings missing: {timings_path}")
-        expected_cost_detail = estimate_tinker_cost(run_dir)
+        expected_cost_detail = estimate_training_cost(run_dir)
         expected_cost = float(expected_cost_detail["estimated_total_usd"])
-        actual_cost = item.get("estimated_tinker_usd")
+        actual_cost = item.get(cost_key)
         if not scores_equal(actual_cost, expected_cost):
             errors.append(
-                f"iteration {attempt_id} estimated_tinker_usd mismatch: "
+                f"iteration {attempt_id} {cost_key} mismatch: "
                 f"got {actual_cost!r}, expected {expected_cost!r}"
             )
-        if item.get("tinker_cost_detail") not in (None, expected_cost_detail):
-            errors.append(f"iteration {attempt_id} tinker_cost_detail mismatch")
+        if item.get(detail_key) not in (None, expected_cost_detail):
+            errors.append(f"iteration {attempt_id} {detail_key} mismatch")
         used_cost += expected_cost
 
         expected_score = expected_harbor["score"]
@@ -325,18 +333,18 @@ def audit_budget_state(
         if expected_status == "completed" and expected_score is not None:
             scored.append({"attempt_id": attempt_id, "attempt_run_id": attempt_run_id, "harbor_score": expected_score})
 
-    if not scores_equal(state.get("estimated_tinker_usd_used"), used_cost):
+    if not scores_equal(state.get(used_key), used_cost):
         errors.append(
-            "budget estimated_tinker_usd_used mismatch: "
-            f"got {state.get('estimated_tinker_usd_used')!r}, expected {used_cost!r}"
+            f"budget {used_key} mismatch: "
+            f"got {state.get(used_key)!r}, expected {used_cost!r}"
         )
-    cost_budget = nested_float(state, "budget", "tinker_cost_budget_usd")
+    cost_budget = nested_float(state, "budget", budget_key)
     if cost_budget is not None:
         expected_remaining = max(0.0, cost_budget - used_cost)
-        if not scores_equal(state.get("remaining_tinker_cost_usd"), expected_remaining):
+        if not scores_equal(state.get(remaining_key), expected_remaining):
             errors.append(
-                "budget remaining_tinker_cost_usd mismatch: "
-                f"got {state.get('remaining_tinker_cost_usd')!r}, expected {expected_remaining!r}"
+                f"budget {remaining_key} mismatch: "
+                f"got {state.get(remaining_key)!r}, expected {expected_remaining!r}"
             )
 
     expected_best = best_attempt(scored)
@@ -350,7 +358,7 @@ def audit_budget_state(
         "path": str(path),
         "errors": errors,
         "iterations": len(iterations),
-        "expected_tinker_usd_used": used_cost,
+        "expected_training_usd_used": used_cost,
     }
 
 

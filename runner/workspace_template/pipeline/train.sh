@@ -5,6 +5,7 @@ set -euo pipefail
 : "${RUN_ID:?set by run_attempt.sh}"
 : "${TRAIN_DATA:?set by run_attempt.sh}"
 : "${MODEL:=Qwen/Qwen3.5-35B-A3B-Base}"
+: "${TRAINING_BACKEND:=tinker}"
 
 : "${TRAIN_MAX_STEPS:=1}"
 : "${TRAIN_MAX_LENGTH:=65536}"
@@ -18,13 +19,14 @@ set -euo pipefail
 : "${TRAIN_MAX_RECORDS:=0}"
 : "${TRAIN_ON_ALL_ASSISTANT:=0}"
 
-TRAIN_METADATA_PATH="${TRAIN_METADATA_PATH:-$DGB_REPO_ROOT/artifacts/runs/${RUN_ID}/tinker_train_metadata.json}"
+TRAIN_METADATA_PATH="${TRAIN_METADATA_PATH:-$DGB_REPO_ROOT/artifacts/runs/${RUN_ID}/training_metadata.json}"
 mkdir -p "$(dirname "$TRAIN_METADATA_PATH")"
 
 args=(
   python3 "$DGB_REPO_ROOT/backend/tinker/train_lora_sft.py"
   --run-id "$RUN_ID"
   --model "$MODEL"
+  --training-backend "$TRAINING_BACKEND"
   --train-data "$TRAIN_DATA"
   --output "$TRAIN_METADATA_PATH"
   --max-steps "$TRAIN_MAX_STEPS"
@@ -38,6 +40,10 @@ args=(
   --seed "$TRAIN_SEED"
   --max-records "$TRAIN_MAX_RECORDS"
 )
+
+if [ "$TRAINING_BACKEND" = "fireworks" ]; then
+  args+=(--training-base-url "${FIREWORKS_SERVERLESS_BASE_URL:-https://api.fireworks.ai/training/v1/serverless}")
+fi
 
 if [ "$TRAIN_ON_ALL_ASSISTANT" = "1" ]; then
   args+=(--train-on-all-assistant)

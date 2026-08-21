@@ -1,4 +1,4 @@
-"""End-to-end E2B eval: serve a Tinker model via a proxy sandbox, run a Harbor
+"""End-to-end E2B eval: serve a training checkpoint via a proxy sandbox, run a Harbor
 benchmark eval in E2B task sandboxes, and read Harbor results.
 
 Flow (all verified end-to-end):
@@ -218,8 +218,13 @@ def extract_scores(result: Any) -> EvalScores:
 async def run_e2b_eval(
     *,
     model_path: str,
-    tinker_api_key: str,
+    backend_api_key: str | None = None,
+    tinker_api_key: str | None = None,
     jobs_dir: str | Path,
+    training_backend: str = "tinker",
+    training_session_id: str | None = None,
+    tokenizer_model: str | None = None,
+    fireworks_serverless_base_url: str | None = None,
     harbor_dataset: str = DATASET,
     harbor_agent: str = AGENT_NAME,
     agent_config_profile: str = AGENT_CONFIG_PROFILE,
@@ -235,8 +240,13 @@ async def run_e2b_eval(
     jobs_dir.mkdir(parents=True, exist_ok=True)
     access_key = secrets.token_hex(16)
     proxy = await e2b_proxy_manager.start_proxy_sandbox(
+        backend_api_key=backend_api_key,
         tinker_api_key=tinker_api_key,
         model_ref=model_path,
+        training_backend=training_backend,
+        training_session_id=training_session_id,
+        tokenizer_model=tokenizer_model,
+        fireworks_serverless_base_url=fireworks_serverless_base_url,
         timeout_sec=proxy_timeout_sec,
         access_key=access_key,
         proxy_backend=proxy_backend,

@@ -10,10 +10,10 @@
 base model name such as Qwen/Qwen3.6-35B-A3B. The proxy selects the Tinker
 backend automatically.
 
-Reads TINKER_API_KEY + E2B_API_KEY from the env. Writes, under <run-dir>, the
+Reads the selected backend key + E2B_API_KEY from the env. Writes, under <run-dir>, the
 exact files runner/lib/update_budget_state.py consumes:
   harbor/jobs/<job>/result.json   (Harbor JobResult: score + n_errors)
-  tinker_cost_estimate.json        (eval sampling cost from token totals x pricing)
+  training_cost_estimate.json      (eval sampling cost from token totals x pricing)
 """
 
 import argparse
@@ -38,6 +38,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model-path", required=True)
     parser.add_argument("--run-dir", required=True)
+    parser.add_argument(
+        "--training-backend",
+        choices=("tinker", "fireworks"),
+        default=os.environ.get("TRAINING_BACKEND", "tinker"),
+    )
+    parser.add_argument("--training-session-id")
+    parser.add_argument("--tokenizer-model")
+    parser.add_argument(
+        "--fireworks-serverless-base-url",
+        default=os.environ.get(
+            "FIREWORKS_SERVERLESS_BASE_URL",
+            "https://api.fireworks.ai/training/v1/serverless",
+        ),
+    )
     parser.add_argument("--base-model", default="Qwen/Qwen3.5-35B-A3B-Base")
     parser.add_argument("--harbor-dataset", default=DATASET)
     parser.add_argument("--harbor-agent", default=AGENT_NAME)
@@ -48,8 +62,9 @@ def main() -> int:
     parser.add_argument("--step-limit", type=int, default=OFFICIAL_STEP_LIMIT)
     args = parser.parse_args()
 
-    if not os.environ.get("TINKER_API_KEY"):
-        raise SystemExit("TINKER_API_KEY is required")
+    api_key_env = "FIREWORKS_API_KEY" if args.training_backend == "fireworks" else "TINKER_API_KEY"
+    if not os.environ.get(api_key_env):
+        raise SystemExit(f"{api_key_env} is required")
     if not os.environ.get("E2B_API_KEY"):
         raise SystemExit("E2B_API_KEY is required")
 
@@ -57,8 +72,12 @@ def main() -> int:
     scores, proxy_url = asyncio.run(
         run_e2b_eval(
             model_path=args.model_path,
-            tinker_api_key=os.environ["TINKER_API_KEY"],
+            backend_api_key=os.environ[api_key_env],
             jobs_dir=run_dir,
+            training_backend=args.training_backend,
+            training_session_id=args.training_session_id,
+            tokenizer_model=args.tokenizer_model,
+            fireworks_serverless_base_url=args.fireworks_serverless_base_url,
             harbor_dataset=args.harbor_dataset,
             harbor_agent=args.harbor_agent,
             agent_config_profile=args.agent_config_profile,
@@ -70,12 +89,21 @@ def main() -> int:
     )
 
     # Eval sampling cost: Harbor reports token totals but cost_usd=0 (it doesn't
-    # know tinker pricing), so price them here with backend/tinker/pricing.py.
+    # know provider pricing), so price them here with backend/tinker/pricing.py.
     prompt_tokens = int(scores.tokens_in or 0)
     completion_tokens = int(scores.tokens_out or 0)
-    prefill_usd = prompt_tokens / 1_000_000 * price_per_1m(args.base_model, "prefill")
-    sample_usd = completion_tokens / 1_000_000 * price_per_1m(args.base_model, "sample")
+    prefill_usd = prompt_tokens / 1_000_000 * price_per_1m(
+        args.base_model,
+        "prefill",
+        backend=args.training_backend,
+    )
+    sample_usd = completion_tokens / 1_000_000 * price_per_1m(
+        args.base_model,
+        "sample",
+        backend=args.training_backend,
+    )
     cost = {
+        "training_backend": args.training_backend,
         "prompt_tokens": prompt_tokens,
         "completion_tokens": completion_tokens,
         "estimated_prefill_usd": prefill_usd,
@@ -91,7 +119,7 @@ def main() -> int:
         "n_attempts": args.n_attempts,
         "step_limit": args.step_limit,
     }
-    (run_dir / "tinker_cost_estimate.json").write_text(
+    (run_dir / "training_cost_estimate.json").write_text(
         json.dumps(cost, indent=2), encoding="utf-8"
     )
 

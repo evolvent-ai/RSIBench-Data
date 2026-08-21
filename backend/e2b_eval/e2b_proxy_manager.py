@@ -38,14 +38,28 @@ class ProxySandbox:
 
 async def start_proxy_sandbox(
     *,
-    tinker_api_key: str,
+    backend_api_key: str | None = None,
+    tinker_api_key: str | None = None,
     model_ref: str,
+    training_backend: str = "tinker",
+    training_session_id: str | None = None,
+    tokenizer_model: str | None = None,
+    fireworks_serverless_base_url: str | None = None,
     timeout_sec: int = DEFAULT_TIMEOUT_SEC,
     port: int = PROXY_PORT,
     access_key: str | None = None,
     proxy_backend: str = PROXY_BACKEND_AUTO,
 ) -> ProxySandbox:
     """Create the proxy sandbox, launch the detached proxy, wait until ready."""
+    api_key = backend_api_key or tinker_api_key
+    if not api_key:
+        raise ValueError("backend_api_key is required")
+    if training_backend not in {"tinker", "fireworks"}:
+        raise ValueError(f"unsupported training backend: {training_backend!r}")
+    if training_backend == "fireworks" and not training_session_id:
+        raise ValueError("training_session_id is required for Fireworks checkpoints")
+    if training_backend == "fireworks" and not tokenizer_model:
+        raise ValueError("tokenizer_model is required for Fireworks checkpoints")
     code = _PROXY_SCRIPT.read_text(encoding="utf-8")
     selected_backend = select_proxy_backend(model_ref, proxy_backend)
     template = None
@@ -60,11 +74,21 @@ async def start_proxy_sandbox(
         sandbox = await AsyncSandbox.create(template=template, timeout=timeout_sec)
     await sandbox.files.write("/tmp/tool_proxy.py", code)
     envs = {
-        "TINKER_API_KEY": tinker_api_key,
+        "TRAINING_BACKEND": training_backend,
         "PORT": str(port),
         "PROXY_MODEL_REF": model_ref,
         "PROXY_BACKEND": selected_backend,
     }
+    if training_backend == "tinker":
+        envs["TINKER_API_KEY"] = api_key
+    else:
+        envs["FIREWORKS_API_KEY"] = api_key
+        assert training_session_id is not None
+        assert tokenizer_model is not None
+        envs["TRAINING_SESSION_ID"] = training_session_id
+        envs["TOKENIZER_MODEL"] = tokenizer_model
+        if fireworks_serverless_base_url:
+            envs["FIREWORKS_SERVERLESS_BASE_URL"] = fireworks_serverless_base_url
     if access_key:
         envs["PROXY_ACCESS_KEY"] = access_key
     # setsid + nohup + </dev/null: detach so the proxy outlives this connection.

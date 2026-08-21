@@ -13,6 +13,7 @@ RUN apt-get update \
 
 RUN python -m pip install --no-cache-dir --upgrade pip \
     && python -m pip install --no-cache-dir \
+      "fireworks-ai[training]>=1.2.9" \
       tinker==0.22.3 \
       transformers \
       tokenizers \

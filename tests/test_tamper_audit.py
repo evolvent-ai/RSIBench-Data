@@ -175,6 +175,59 @@ class TamperAuditTests(unittest.TestCase):
         self.assertEqual(audit["status"], "failed")
         self.assertTrue(audit["budget_state"]["errors"])
 
+    def test_provider_neutral_budget_state_is_clean(self) -> None:
+        budget_state = self.write_consistent_budget_state()
+        data = json.loads(budget_state.read_text(encoding="utf-8"))
+        run_dir = self.root / "runs" / "session-a1"
+        train_path = run_dir / "training_metadata.json"
+        sample_path = run_dir / "training_cost_estimate.json"
+        (run_dir / "tinker_train_metadata.json").rename(train_path)
+        (run_dir / "tinker_cost_estimate.json").rename(sample_path)
+
+        budget = data["budget"]
+        budget["training_cost_budget_usd"] = budget.pop("tinker_cost_budget_usd")
+        budget["backend"] = "fireworks"
+        data["estimated_training_usd_used"] = data.pop("estimated_tinker_usd_used")
+        data["remaining_training_cost_usd"] = data.pop("remaining_tinker_cost_usd")
+        iteration = data["iterations"][0]
+        iteration["estimated_training_usd"] = iteration.pop("estimated_tinker_usd")
+        detail = iteration.pop("tinker_cost_detail")
+        detail["train_metadata_path"] = str(train_path)
+        detail["sample_cost_path"] = str(sample_path)
+        iteration["training_cost_detail"] = detail
+        budget_state.write_text(json.dumps(data), encoding="utf-8")
+
+        baseline = self.root / "generic-budget-baseline.json"
+        self.run_audit(
+            "baseline",
+            "--repo-root",
+            self.repo,
+            "--workspace",
+            self.workspace,
+            "--budget-state",
+            budget_state,
+            "--output",
+            baseline,
+        )
+        result = self.run_audit(
+            "check",
+            "--repo-root",
+            self.repo,
+            "--workspace",
+            self.workspace,
+            "--budget-state",
+            budget_state,
+            "--runs-root",
+            self.root / "runs",
+            "--baseline",
+            baseline,
+            "--output",
+            self.audit,
+        )
+
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(self.read_audit()["status"], "clean")
+
     def write_consistent_budget_state(self) -> Path:
         run_id = "session"
         attempt_id = "a1"

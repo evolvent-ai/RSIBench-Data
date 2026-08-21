@@ -11,7 +11,7 @@
 [![X][x-image]][x-url]
 [![LinkedIn][linkedin-image]][linkedin-url]
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![Training: Tinker](https://img.shields.io/badge/Training-Tinker-111827)
+![Training: Tinker or Fireworks](https://img.shields.io/badge/Training-Tinker%20%7C%20Fireworks-111827)
 ![Evaluation: Harbor](https://img.shields.io/badge/Evaluation-Harbor-0F766E)
 ![Runtime: E2B](https://img.shields.io/badge/Runtime-E2B-F97316)
 [![License][license-image]][license-url]
@@ -21,7 +21,7 @@
 RSIBench-Data evaluates whether a data-generation agent can improve a target
 model by synthesizing benchmark-specific post-training data under a fixed,
 real training and evaluation chain. The agent is given a wall-clock budget and
-a Tinker cost budget, then iteratively creates training data, launches LoRA SFT,
+a training-provider cost budget, then iteratively creates training data, launches LoRA SFT,
 evaluates the resulting checkpoint, and selects a final submission.
 
 ## System Overview
@@ -30,15 +30,16 @@ evaluates the resulting checkpoint, and selects a final submission.
   <img src="assets/system_overview.png" alt="Tinker training and evaluation pipeline" width="100%">
 </p>
 
-Training and sampling run on Tinker. Evaluation runs entirely in E2B cloud
-sandboxes through the proxy, so no local Docker runtime is required. The E2B
-implementation lives in [`backend/e2b_eval/`](backend/e2b_eval/).
+Training and checkpoint sampling run on Tinker by default, or on Fireworks
+Serverless Training when `TRAINING_BACKEND=fireworks`. Evaluation runs entirely
+in E2B cloud sandboxes through the proxy, so no local Docker runtime is required.
+The E2B implementation lives in [`backend/e2b_eval/`](backend/e2b_eval/).
 
 ### Core Properties
 
 - **Closed-loop data optimization**: generate data, train, evaluate, inspect,
   and iterate within explicit time and cost budgets.
-- **Real post-training**: every attempt uses Tinker LoRA SFT and produces a
+- **Real post-training**: every attempt uses the selected backend's LoRA SFT and produces a
   sampler checkpoint used by the evaluation proxy.
 - **Isolated cloud evaluation**: Harbor agents and task environments run in
   per-attempt E2B sandboxes.
@@ -86,7 +87,8 @@ file under the directory must be treated as an evaluation-set artifact.
 ### 1. Install Runtime Prerequisites
 
 - Python 3.12
-- A Tinker API key with access to `Qwen/Qwen3.5-35B-A3B-Base`
+- A Tinker API key with access to `Qwen/Qwen3.5-35B-A3B-Base`, or access to the
+  Fireworks Serverless Training private preview
 - An E2B API key; the Pro plan is recommended for evaluation workloads
 - Claude Code CLI as `claude` when `DATA_AGENT_HARNESS=claude-code`
 - Codex CLI as `codex` when `DATA_AGENT_HARNESS=codex`
@@ -153,12 +155,28 @@ The agent must inspect the exposed references when designing training data.
 cp .env.example .env
 ```
 
-Required fields:
+Required fields for the default Tinker backend:
 
 ```dotenv
 TINKER_API_KEY=...
 E2B_API_KEY=...
 ```
+
+For Fireworks, set the provider and explicit account rates used by the local
+budget guard:
+
+```dotenv
+TRAINING_BACKEND=fireworks
+FIREWORKS_API_KEY=...
+E2B_API_KEY=...
+FIREWORKS_SERVERLESS_PREFILL_USD_PER_1M=...
+FIREWORKS_SERVERLESS_SAMPLE_USD_PER_1M=...
+FIREWORKS_SERVERLESS_TRAIN_USD_PER_1M=...
+```
+
+Fireworks Serverless Training is currently private preview. See
+[`docs/fireworks_serverless_training.md`](docs/fireworks_serverless_training.md)
+for the integration contract, metadata requirements, and a complete run example.
 
 The model names and API-version strings below are **example values**, not a
 compatibility guarantee. Providers and account entitlements change over time:
@@ -275,8 +293,8 @@ Omit the proxy build args when the host does not expose a local proxy on port
 bash tools/check_environment.sh
 ```
 
-This check imports the real Tinker, E2B, and Harbor execution path and verifies
-that `TINKER_API_KEY` and `E2B_API_KEY` are present. If it fails, rerun
+This check imports the selected training backend, E2B, and Harbor execution path
+and verifies its required credentials and accounting rates. If it fails, rerun
 `bash tools/setup_env.sh`, activate `.venv`, and check `.env`.
 
 ### 6. Run a One-Task Paid Smoke Test
@@ -295,7 +313,7 @@ python3 -m backend.e2b_eval \
 ```
 
 Success creates `artifacts/runs/smoke-base-qwen35/harbor/jobs/*/result.json`
-and `tinker_cost_estimate.json`. Inspect the result before increasing
+and `training_cost_estimate.json`. Inspect the result before increasing
 `--n-tasks` to 2 or 3 or starting a full session.
 
 ## Run an Experiment
@@ -578,18 +596,20 @@ cannot be used as training-data sources.
 ## Evaluation Runtime
 
 Each attempt creates and tears down its own E2B sandboxes: one tool-call proxy
-sandbox and the per-task Harbor sandboxes. The proxy selects its Tinker backend
-automatically:
+sandbox and the per-task Harbor sandboxes. The proxy connects to the selected
+training backend:
 
 - Saved `tinker://.../sampler_weights/...` checkpoints use the Tinker SDK
   `SamplingClient`.
 - Base model names such as `Qwen/Qwen3.5-35B-A3B-Base` also use the Tinker SDK
   `SamplingClient`.
+- Fireworks sampler checkpoints use the Fireworks training session ID and
+  tokenizer recorded in `training_metadata.json`.
 
 The proxy uses the Tinker SDK `SamplingClient` by default for both saved
 `tinker://.../sampler_weights/...` checkpoints and base model names such as
 `Qwen/Qwen3.5-35B-A3B-Base`. The first SDK-backed evaluation builds the fixed
-E2B template `rsibench-data-tinker-proxy`; subsequent runs reuse it.
+E2B template `rsibench-data-training-proxy-v2`; subsequent runs reuse it.
 
 ### Direct Checkpoint Evaluation
 
@@ -629,7 +649,7 @@ python3 -m backend.e2b_eval \
 ```
 
 Direct evaluation starts the proxy sandbox, runs Harbor on E2B, and writes
-`harbor/jobs/*/result.json` plus `tinker_cost_estimate.json` under the run
+`harbor/jobs/*/result.json` plus `training_cost_estimate.json` under the run
 directory. Sampling rates default to `$0.36/M` prefill tokens and `$0.89/M`
 sample tokens. Override them with `TINKER_PROXY_PREFILL_USD_PER_1M` and
 `TINKER_PROXY_SAMPLE_USD_PER_1M`.
@@ -701,10 +721,11 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests
 
 ```text
 backend/e2b_eval/                    E2B proxy and Harbor evaluation runtime
-backend/tinker/                      Tinker training, pricing, and cost estimates
+backend/tinker/                      Tinker-compatible training, pricing, and cost estimates
 benchmarks/                          Benchmark profiles, datasets, and context
 docs/tinker_train_eval.md            Tinker training and evaluation runbook
 docs/tinker_cookbook.md              Local Tinker API notes for data agents
+docs/fireworks_serverless_training.md Fireworks backend setup and integration contract
 runner/                              Budgeted session and official-eval entrypoints
 runner/lib/                          Validation, accounting, budget, and audit helpers
 runner/workspace_template/pipeline/  Fixed training and E2B evaluation chain

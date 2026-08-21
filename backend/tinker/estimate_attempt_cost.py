@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,11 @@ from validate_agent_run_config import DEFAULTS, load_and_validate
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="Qwen/Qwen3.5-35B-A3B-Base")
+    parser.add_argument(
+        "--training-backend",
+        choices=("tinker", "fireworks"),
+        default=os.environ.get("TRAINING_BACKEND", "tinker"),
+    )
     parser.add_argument("--train-data", required=True)
     parser.add_argument("--run-config", default=None)
     parser.add_argument("--output", default=None)
@@ -45,6 +51,7 @@ def main() -> int:
         model=args.model,
         train_data=Path(args.train_data),
         config=config,
+        training_backend=args.training_backend,
     )
     text = json.dumps(estimate, indent=2, sort_keys=True) + "\n"
     if args.output:
@@ -55,7 +62,13 @@ def main() -> int:
     return 0
 
 
-def estimate_attempt_cost(*, model: str, train_data: Path, config: dict[str, Any]) -> dict[str, Any]:
+def estimate_attempt_cost(
+    *,
+    model: str,
+    train_data: Path,
+    config: dict[str, Any],
+    training_backend: str = "tinker",
+) -> dict[str, Any]:
     tokenizer = get_tokenizer(model)
     raw_records = read_jsonl(train_data, max_records=int(config["train_max_records"]))
     examples, skipped = build_tinker_data(
@@ -70,10 +83,11 @@ def estimate_attempt_cost(*, model: str, train_data: Path, config: dict[str, Any
         batch_size=int(config["train_batch_size"]),
         gradient_accumulation_steps=int(config["train_gradient_accumulation_steps"]),
     )
-    train_price = price_per_1m(model, "train")
-    prefill_price = price_per_1m(model, "prefill")
-    sample_price = price_per_1m(model, "sample")
+    train_price = price_per_1m(model, "train", backend=training_backend)
+    prefill_price = price_per_1m(model, "prefill", backend=training_backend)
+    sample_price = price_per_1m(model, "sample", backend=training_backend)
     return {
+        "training_backend": training_backend,
         "base_model": model,
         "train_data": str(train_data),
         "raw_records": len(raw_records),
