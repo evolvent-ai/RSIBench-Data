@@ -7,14 +7,15 @@ The chain is:
 
 ```text
 train_messages.jsonl
-  -> Tinker LoRA SFT (train.sh)
-  -> tinker:// sampler checkpoint
+  -> selected training backend LoRA SFT (train.sh)
+  -> sampler checkpoint
   -> E2B eval (python -m backend.e2b_eval):
-       a Tinker proxy in its own E2B sandbox (get_host public URL)
-       + Tinker backend selected by model path
+       a training proxy in its own E2B sandbox (get_host public URL)
+       + backend selected by TRAINING_BACKEND
        + Harbor benchmark task sandboxes selected by the benchmark spec
   -> harbor result.json under <run>/harbor/jobs + sampling cost in
-     <run>/tinker_cost_estimate.json
+     <run>/tinker_cost_estimate.json (Tinker) or
+     <run>/training_cost_estimate.json (other providers)
 ```
 
 Files:

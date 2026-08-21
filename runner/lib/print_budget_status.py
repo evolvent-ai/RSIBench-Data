@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print a human-readable wall-time and Tinker-cost budget summary."""
+"""Print a human-readable wall-time and training-cost budget summary."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import json
 import time
 from pathlib import Path
 
-from update_budget_state import estimate_tinker_cost, read_json
+from update_budget_state import estimate_training_cost, read_json
 
 
 def parse_args() -> argparse.Namespace:
@@ -27,22 +27,33 @@ def main() -> int:
     started_at = int(state.get("started_at", now))
     elapsed = max(0, now - started_at)
     wall_budget = int(state.get("budget", {}).get("wall_time_budget_sec", 0))
-    cost_budget = float(state.get("budget", {}).get("tinker_cost_budget_usd", 0.0))
-    committed_cost = float(state.get("estimated_tinker_usd_used", 0.0))
+    budget = state.get("budget", {})
+    backend = str(budget.get("backend", "tinker"))
+    provider_label = "Fireworks" if backend == "fireworks" else "Tinker"
+    cost_budget = float(
+        budget.get("training_cost_budget_usd", budget.get("tinker_cost_budget_usd", 0.0))
+    )
+    committed_cost = float(
+        state.get("estimated_training_usd_used", state.get("estimated_tinker_usd_used", 0.0))
+    )
     active = active_attempt_estimates(state, Path(args.runs_root)) if args.runs_root else []
-    active_cost = sum(item["estimated_tinker_usd"] for item in active)
+    active_cost = sum(item["estimated_training_usd"] for item in active)
     effective_cost = committed_cost + active_cost
     remaining_wall = max(0, wall_budget - elapsed)
 
     print(f"Run: {state.get('run_id')}")
     print(f"Elapsed: {fmt_seconds(elapsed)}")
     print(f"Remaining time: {fmt_seconds(remaining_wall)}")
-    print(f"Tinker cost estimate: ${committed_cost:.4f} / ${cost_budget:.4f}")
+    print(f"{provider_label} training cost estimate: ${committed_cost:.4f} / ${cost_budget:.4f}")
     if active:
-        print(f"Active Tinker estimate: +${active_cost:.4f} (effective used ${effective_cost:.4f})")
-        print(f"Remaining Tinker estimate: ${max(0.0, cost_budget - effective_cost):.4f}")
+        print(f"Active {provider_label} estimate: +${active_cost:.4f} (effective used ${effective_cost:.4f})")
+        print(f"Remaining {provider_label} estimate: ${max(0.0, cost_budget - effective_cost):.4f}")
     else:
-        print(f"Remaining Tinker estimate: ${float(state.get('remaining_tinker_cost_usd', 0.0)):.4f}")
+        remaining_cost = state.get(
+            "remaining_training_cost_usd",
+            state.get("remaining_tinker_cost_usd", 0.0),
+        )
+        print(f"Remaining {provider_label} estimate: ${float(remaining_cost):.4f}")
 
     best = state.get("best_attempt")
     if best:
@@ -69,14 +80,14 @@ def main() -> int:
         print(
             f"- {item.get('attempt_id')} status={item.get('status')} "
             f"score={item.get('harbor_score')} "
-            f"tinker_usd=${float(item.get('estimated_tinker_usd', 0.0)):.4f} "
+            f"training_usd=${float(item.get('estimated_training_usd', item.get('estimated_tinker_usd', 0.0))):.4f} "
             f"config={item.get('run_config', {})}"
         )
     if active:
         print()
         print("Active attempts:")
         for item in active:
-            print(f"- {item['attempt_id']} status=running tinker_usd~=${item['estimated_tinker_usd']:.4f}")
+            print(f"- {item['attempt_id']} status=running training_usd~=${item['estimated_training_usd']:.4f}")
     return 0
 
 
@@ -97,13 +108,13 @@ def active_attempt_estimates(state: dict, runs_root: Path) -> list[dict]:
         timings = read_json(timings_path, {})
         if not is_in_flight(timings):
             continue
-        cost = estimate_tinker_cost(timings_path.parent)
+        cost = estimate_training_cost(timings_path.parent)
         attempt_id = attempt_run_id.removeprefix(f"{run_id}-")
         active.append(
             {
                 "attempt_id": attempt_id,
                 "attempt_run_id": attempt_run_id,
-                "estimated_tinker_usd": float(cost.get("estimated_total_usd", 0.0)),
+                "estimated_training_usd": float(cost.get("estimated_total_usd", 0.0)),
             }
         )
     return active

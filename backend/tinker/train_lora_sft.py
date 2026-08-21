@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Train a LoRA adapter with Tinker SFT and save sampler weights."""
+"""Train a LoRA adapter with a Tinker-compatible backend and save sampler weights."""
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -14,15 +15,40 @@ from typing import Any
 
 import tinker
 from tinker import types
+from transformers import AutoTokenizer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pricing import price_per_1m
+
+
+TRAINING_BACKENDS = ("tinker", "fireworks")
+DEFAULT_FIREWORKS_SERVERLESS_BASE_URL = "https://api.fireworks.ai/training/v1/serverless"
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--model", default="Qwen/Qwen3.5-35B-A3B-Base")
+    parser.add_argument(
+        "--training-model",
+        help=(
+            "Provider-specific base model identifier. Defaults to --model; "
+            "Fireworks expects accounts/<account>/models/<model>."
+        ),
+    )
+    parser.add_argument(
+        "--tokenizer-model",
+        help="Hugging Face tokenizer identifier. Defaults to --model.",
+    )
+    parser.add_argument(
+        "--training-backend",
+        choices=TRAINING_BACKENDS,
+        default=os.environ.get("TRAINING_BACKEND", "tinker"),
+    )
+    parser.add_argument(
+        "--training-base-url",
+        default=os.environ.get("FIREWORKS_SERVERLESS_BASE_URL", DEFAULT_FIREWORKS_SERVERLESS_BASE_URL),
+    )
     parser.add_argument("--train-data", required=True)
     parser.add_argument("--output", required=True, help="Path to write training metadata JSON.")
     parser.add_argument("--max-steps", type=int, default=1)
@@ -43,8 +69,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    if not os.environ.get("TINKER_API_KEY"):
-        raise SystemExit("TINKER_API_KEY is required")
+    api_key = training_api_key(args.training_backend)
     if args.max_steps < 1:
         raise SystemExit("--max-steps must be >= 1")
     if args.batch_size < 1:
@@ -52,21 +77,42 @@ def main() -> int:
     if args.gradient_accumulation_steps < 1:
         raise SystemExit("--gradient-accumulation-steps must be >= 1")
 
+    training_model = getattr(args, "training_model", None) or args.model
+    tokenizer_model = getattr(args, "tokenizer_model", None) or args.model
+    validate_training_configuration(
+        backend=args.training_backend,
+        training_model=training_model,
+        tokenizer_model=tokenizer_model,
+    )
+
+    # Validate provider accounting before constructing the service client. A
+    # Fireworks service client can create a paid remote training session, so a
+    # missing/invalid rate must fail before any provider-side work starts.
+    price_per_1m(
+        args.model,
+        "train",
+        backend=args.training_backend,
+    )
+
     output_path = Path(args.output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    service_client = tinker.ServiceClient(
-        user_metadata={
-            "purpose": "rsibench-data-train",
-            "run_id": args.run_id,
-        }
+    service_client = create_service_client(
+        backend=args.training_backend,
+        api_key=api_key,
+        base_url=args.training_base_url,
+        user_metadata={"purpose": "rsibench-data-train", "run_id": args.run_id},
     )
     training_client = service_client.create_lora_training_client(
-        base_model=args.model,
+        base_model=training_model,
         rank=args.lora_rank,
         seed=args.seed,
     )
-    tokenizer = training_client.get_tokenizer()
+    tokenizer = get_training_tokenizer(
+        training_client,
+        backend=args.training_backend,
+        tokenizer_model=tokenizer_model,
+    )
     raw_records = read_jsonl(Path(args.train_data), max_records=args.max_records)
     examples, skipped = build_tinker_data(
         raw_records,
@@ -132,6 +178,8 @@ def main() -> int:
         )
 
     save_name = args.save_name or f"rsibench-data-{safe_name(args.run_id)}-{int(time.time())}"
+    if args.training_backend == "fireworks":
+        save_name = fireworks_checkpoint_name(save_name)
     ttl_seconds = args.save_ttl_seconds if args.save_ttl_seconds > 0 else None
     save_result = training_client.save_weights_for_sampler(save_name, ttl_seconds=ttl_seconds).result()
     finished_at = int(time.time())
@@ -142,6 +190,8 @@ def main() -> int:
         started_at=started_at,
         finished_at=finished_at,
         model_path=save_result.path,
+        training_session_id=getattr(service_client, "training_session_id", None),
+        tokenizer_model=getattr(tokenizer, "name_or_path", None) or tokenizer_model,
         raw_records=len(raw_records),
         train_examples=len(examples),
         skipped_examples=skipped,
@@ -151,6 +201,72 @@ def main() -> int:
     print(output_path)
     print(json.dumps(json.loads(output_path.read_text(encoding="utf-8")), indent=2))
     return 0
+
+
+def training_api_key(backend: str) -> str:
+    env_name = "FIREWORKS_API_KEY" if backend == "fireworks" else "TINKER_API_KEY"
+    value = os.environ.get(env_name)
+    if not value:
+        raise SystemExit(f"{env_name} is required for training backend {backend!r}")
+    return value
+
+
+def validate_training_configuration(
+    *,
+    backend: str,
+    training_model: str,
+    tokenizer_model: str,
+) -> None:
+    if backend == "tinker":
+        return
+    if backend != "fireworks":
+        raise ValueError(f"unsupported training backend: {backend!r}")
+    if not re.fullmatch(r"accounts/[^/]+/models/[^/]+", training_model):
+        raise SystemExit(
+            "Fireworks --training-model must use accounts/<account>/models/<model>; "
+            "keep --model as the matching Hugging Face identifier"
+        )
+    if re.fullmatch(r"accounts/[^/]+/models/[^/]+", tokenizer_model):
+        raise SystemExit(
+            "Fireworks --tokenizer-model must be a Hugging Face tokenizer identifier or local path"
+        )
+
+
+def create_service_client(
+    *,
+    backend: str,
+    api_key: str,
+    base_url: str,
+    user_metadata: dict[str, str],
+) -> Any:
+    if backend == "tinker":
+        return tinker.ServiceClient(user_metadata=user_metadata)
+    if backend == "fireworks":
+        try:
+            from fireworks.training.sdk import FiretitanServiceClient
+        except ImportError as exc:
+            raise SystemExit(
+                "Fireworks training backend requires `pip install 'fireworks-ai[training]>=1.2.9'`"
+            ) from exc
+        return FiretitanServiceClient(
+            api_key=api_key,
+            base_url=base_url,
+            user_metadata=user_metadata,
+        )
+    raise ValueError(f"unsupported training backend: {backend!r}")
+
+
+def get_training_tokenizer(
+    training_client: Any,
+    *,
+    backend: str,
+    tokenizer_model: str,
+) -> Any:
+    if backend == "tinker":
+        return training_client.get_tokenizer()
+    if backend == "fireworks":
+        return AutoTokenizer.from_pretrained(tokenizer_model, trust_remote_code=True)
+    raise ValueError(f"unsupported training backend: {backend!r}")
 
 
 def read_jsonl(path: Path, max_records: int = 0) -> list[dict[str, Any]]:
@@ -330,13 +446,19 @@ def write_metadata(
     started_at: int,
     finished_at: int | None,
     model_path: str | None,
+    training_session_id: str | None = None,
+    tokenizer_model: str | None = None,
     raw_records: int,
     train_examples: int,
     skipped_examples: list[dict[str, Any]],
     processed_tokens: int,
     step_metrics: list[dict[str, Any]],
 ) -> None:
-    train_usd_per_1m = price_per_1m(args.model, "train")
+    train_usd_per_1m = price_per_1m(
+        args.model,
+        "train",
+        backend=args.training_backend,
+    )
     metadata = {
         "status": status,
         "run_id": args.run_id,
@@ -363,12 +485,32 @@ def write_metadata(
         "estimated_train_usd": processed_tokens / 1_000_000 * train_usd_per_1m,
         "step_metrics": step_metrics,
     }
+    if args.training_backend == "fireworks":
+        metadata.update(
+            {
+                "training_backend": args.training_backend,
+                "training_base_url": args.training_base_url,
+                "training_session_id": training_session_id,
+                "tokenizer_model": tokenizer_model,
+                "training_model": getattr(args, "training_model", None) or args.model,
+            }
+        )
     path.write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def safe_name(value: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9_.-]+", "-", value).strip("-")
     return cleaned or "run"
+
+
+def fireworks_checkpoint_name(value: str, max_length: int = 54) -> str:
+    """Return a DNS label with room for FireTitan's ``-<session_id>`` suffix."""
+    cleaned = re.sub(r"[^a-z0-9-]+", "-", value.lower()).strip("-") or "run"
+    if len(cleaned) <= max_length:
+        return cleaned
+    digest = hashlib.sha256(value.encode("utf-8")).hexdigest()[:8]
+    prefix = cleaned[: max_length - len(digest) - 1].rstrip("-")
+    return f"{prefix}-{digest}"
 
 
 def json_safe(value: Any) -> Any:

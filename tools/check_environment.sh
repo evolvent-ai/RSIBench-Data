@@ -7,7 +7,9 @@ source "$REPO_ROOT/runner/lib/load_env.sh"
 load_rsibench_data_env "$REPO_ROOT/.env" override
 
 echo "== Runtime environment =="
-python3 "$REPO_ROOT/runner/lib/check_runtime_environment.py" --require-keys
+python3 "$REPO_ROOT/runner/lib/check_runtime_environment.py" \
+  --training-backend "${TRAINING_BACKEND:-tinker}" \
+  --require-keys
 
 echo "== Harbor =="
 command -v harbor >/dev/null

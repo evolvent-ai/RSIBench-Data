@@ -45,6 +45,32 @@ class BudgetStateTest(unittest.TestCase):
         self.assertEqual(cost["sample_total_tokens"], 2300)
         self.assertAlmostEqual(cost["estimated_total_usd"], 0.9)
 
+    def test_estimate_training_cost_prefers_provider_neutral_artifacts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            run_dir = Path(tmp_dir)
+            train_path = run_dir / "training_metadata.json"
+            sample_path = run_dir / "training_cost_estimate.json"
+            train_path.write_text(
+                json.dumps({"processed_train_tokens": 100, "estimated_train_usd": 0.1}),
+                encoding="utf-8",
+            )
+            sample_path.write_text(
+                json.dumps(
+                    {
+                        "prompt_tokens": 20,
+                        "completion_tokens": 5,
+                        "estimated_total_usd": 0.2,
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            cost = self.module.estimate_training_cost(run_dir)
+
+        self.assertAlmostEqual(cost["estimated_total_usd"], 0.3)
+        self.assertEqual(cost["train_metadata_path"], str(train_path))
+        self.assertEqual(cost["sample_cost_path"], str(sample_path))
+
     def test_read_harbor_score_reads_nested_harbor_stats_metrics(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             result_path = Path(tmp_dir) / "harbor" / "jobs" / "job-1" / "result.json"

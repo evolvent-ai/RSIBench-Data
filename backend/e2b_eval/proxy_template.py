@@ -8,7 +8,7 @@ from pathlib import Path
 from e2b import Template
 from e2b.template.logger import LogEntry
 
-PROXY_TEMPLATE_NAME = "rsibench-data-tinker-proxy"
+PROXY_TEMPLATE_NAME = "rsibench-data-training-proxy-v3"
 PROXY_TEMPLATE_CPU_COUNT = 4
 PROXY_TEMPLATE_MEMORY_MB = 8192
 _DOCKERFILE = Path(__file__).resolve().parent / "proxy_template" / "Dockerfile"

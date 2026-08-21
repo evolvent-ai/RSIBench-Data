@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-fast runtime checks for real Tinker + E2B attempts."""
+"""Fail-fast runtime checks for real training-backend + E2B attempts."""
 
 from __future__ import annotations
 
@@ -23,13 +23,24 @@ IMPORTS = [
     ("backend.e2b_eval.e2b_eval", "backend.e2b_eval"),
 ]
 
+FIREWORKS_RATE_ENVS = (
+    "FIREWORKS_SERVERLESS_PREFILL_USD_PER_1M",
+    "FIREWORKS_SERVERLESS_SAMPLE_USD_PER_1M",
+    "FIREWORKS_SERVERLESS_TRAIN_USD_PER_1M",
+)
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--require-keys",
         action="store_true",
-        help="also require TINKER_API_KEY and E2B_API_KEY in the environment",
+        help="also require the selected backend key, E2B key, and accounting rates",
+    )
+    parser.add_argument(
+        "--training-backend",
+        choices=("tinker", "fireworks"),
+        default=os.environ.get("TRAINING_BACKEND", "tinker"),
     )
     return parser.parse_args()
 
@@ -44,8 +55,21 @@ def main() -> int:
         except Exception as exc:
             errors.append(f"import {module!r} failed ({type(exc).__name__}: {exc}); install/check package {package!r}")
 
+    if args.training_backend == "fireworks":
+        try:
+            importlib.import_module("fireworks.training.sdk")
+        except Exception as exc:
+            errors.append(
+                "import 'fireworks.training.sdk' failed "
+                f"({type(exc).__name__}: {exc}); install/check package 'fireworks-ai[training]'"
+            )
+
     if args.require_keys:
-        for key in ("TINKER_API_KEY", "E2B_API_KEY"):
+        backend_key = "FIREWORKS_API_KEY" if args.training_backend == "fireworks" else "TINKER_API_KEY"
+        required = [backend_key, "E2B_API_KEY"]
+        if args.training_backend == "fireworks":
+            required.extend(FIREWORKS_RATE_ENVS)
+        for key in required:
             if not os.environ.get(key):
                 errors.append(f"{key} is missing; set it in .env or the process environment")
 

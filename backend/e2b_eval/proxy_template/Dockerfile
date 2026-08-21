@@ -13,7 +13,8 @@ RUN apt-get update \
 
 RUN python -m pip install --no-cache-dir --upgrade pip \
     && python -m pip install --no-cache-dir \
-      tinker==0.22.3 \
+      "fireworks-ai[training]==1.2.9" \
+      tinker==0.23.0 \
       transformers \
       tokenizers \
       huggingface-hub \
@@ -25,6 +26,7 @@ RUN printf '%s\n' \
       'for model in (' \
       '    "Qwen/Qwen3.6-35B-A3B",' \
       '    "Qwen/Qwen3.5-35B-A3B-Base",' \
+      '    "Qwen/Qwen3.5-9B",' \
       '    "Qwen/Qwen3.5-4B",' \
       '):' \
       '    try:' \

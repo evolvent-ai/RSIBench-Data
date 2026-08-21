@@ -23,9 +23,24 @@ fi
 : "${DATA_AGENT_ROLL_API_KEY:?set DATA_AGENT_ROLL_API_KEY for generated rollout/API calls}"
 : "${DATA_AGENT_ROLL_MODEL:?set DATA_AGENT_ROLL_MODEL for generated rollout/API calls}"
 : "${WALL_TIME_BUDGET_SEC:?set WALL_TIME_BUDGET_SEC, for example 14400}"
-: "${TINKER_COST_BUDGET_USD:?set TINKER_COST_BUDGET_USD, for example 25}"
-: "${TINKER_API_KEY:?set TINKER_API_KEY in .env or environment}"
+: "${TRAINING_BACKEND:=tinker}"
+case "$TRAINING_BACKEND" in
+  tinker|fireworks) ;;
+  *) echo "TRAINING_BACKEND must be tinker or fireworks" >&2; exit 2 ;;
+esac
+TRAINING_COST_BUDGET_USD="${TRAINING_COST_BUDGET_USD:-${TINKER_COST_BUDGET_USD:-}}"
+: "${TRAINING_COST_BUDGET_USD:?set TRAINING_COST_BUDGET_USD, for example 25}"
+TRAINING_API_KEY_NAME="TINKER_API_KEY"
+if [ "$TRAINING_BACKEND" = "fireworks" ]; then
+  TRAINING_API_KEY_NAME="FIREWORKS_API_KEY"
+fi
+if [ -z "${!TRAINING_API_KEY_NAME:-}" ]; then
+  echo "$TRAINING_API_KEY_NAME must be set in .env or the environment" >&2
+  exit 2
+fi
 : "${TARGET_MODEL:=Qwen/Qwen3.5-35B-A3B-Base}"
+: "${TRAINING_MODEL:=$TARGET_MODEL}"
+: "${TRAINING_TOKENIZER_MODEL:=$TARGET_MODEL}"
 : "${TARGET_BENCHMARK:=swe-bench-verified}"
 : "${DATA_AGENT_REPROMPT:=1}"
 : "${MIN_REMAINING_SEC:=1800}"
@@ -88,7 +103,7 @@ elif [ "$DATA_AGENT_HARNESS" = "kimi-code" ]; then
 fi
 
 if [ ! -f "$BUDGET_STATE" ]; then
-  python3 - "$BUDGET_STATE" "$RUN_ID" "$DATA_AGENT_HARNESS" "$DATA_AGENT_MODEL" "$TARGET_MODEL" "$TARGET_BENCHMARK" "$WALL_TIME_BUDGET_SEC" "$TINKER_COST_BUDGET_USD" "$DATA_AGENT_ROLL_MODEL" <<'PY'
+  python3 - "$BUDGET_STATE" "$RUN_ID" "$DATA_AGENT_HARNESS" "$DATA_AGENT_MODEL" "$TARGET_MODEL" "$TARGET_BENCHMARK" "$WALL_TIME_BUDGET_SEC" "$TRAINING_COST_BUDGET_USD" "$DATA_AGENT_ROLL_MODEL" "$TRAINING_BACKEND" <<'PY'
 import json
 import sys
 import time
@@ -107,19 +122,38 @@ state = {
     "target_benchmark": sys.argv[6],
     "budget": {
         "wall_time_budget_sec": wall_budget,
-        "tinker_cost_budget_usd": cost_budget,
-        "backend": "tinker",
+        "backend": sys.argv[10],
     },
     "started_at": now,
     "elapsed_sec": 0,
     "remaining_wall_time_sec": wall_budget,
-    "estimated_tinker_usd_used": 0.0,
-    "remaining_tinker_cost_usd": cost_budget,
     "iterations": [],
     "best_attempt": None,
 }
+if sys.argv[10] == "tinker":
+    state["budget"]["tinker_cost_budget_usd"] = cost_budget
+    state["estimated_tinker_usd_used"] = 0.0
+    state["remaining_tinker_cost_usd"] = cost_budget
+else:
+    state["budget"]["training_cost_budget_usd"] = cost_budget
+    state["estimated_training_usd_used"] = 0.0
+    state["remaining_training_cost_usd"] = cost_budget
 path.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 PY
+fi
+
+STATE_TRAINING_BACKEND="$(python3 - "$BUDGET_STATE" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+state = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+print(state.get("budget", {}).get("backend", "tinker"))
+PY
+)"
+if [ "$STATE_TRAINING_BACKEND" != "$TRAINING_BACKEND" ]; then
+  echo "existing budget state uses backend=$STATE_TRAINING_BACKEND, not $TRAINING_BACKEND" >&2
+  exit 2
 fi
 
 mkdir -p "$WORK_DIR/benchmarks" "$WORK_DIR/docs"
@@ -213,6 +247,9 @@ WORK_DIR="$WORK_DIR"
 BUDGET_STATE="$BUDGET_STATE"
 SESSION_RUN_ID="$RUN_ID"
 TARGET_MODEL="$TARGET_MODEL"
+TRAINING_MODEL="$TRAINING_MODEL"
+TRAINING_TOKENIZER_MODEL="$TRAINING_TOKENIZER_MODEL"
+TRAINING_BACKEND="$TRAINING_BACKEND"
 FIXED_PIPELINE_DIR="$FIXED_PIPELINE_DIR"
 OFFICIAL_EVAL_N_TASKS="$OFFICIAL_EVAL_N_TASKS"
 OFFICIAL_EVAL_N_CONCURRENT="$OFFICIAL_EVAL_N_CONCURRENT"
@@ -244,7 +281,7 @@ REMAINING_COST="\$(python3 - "\$BUDGET_STATE" <<'PY'
 import json, sys
 from pathlib import Path
 state = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-print(float(state.get("remaining_tinker_cost_usd", 0.0)))
+print(float(state.get("remaining_training_cost_usd", state.get("remaining_tinker_cost_usd", 0.0))))
 PY
 )"
 python3 - "\$REMAINING_WALL" "\$REMAINING_COST" <<'PY'
@@ -252,10 +289,12 @@ import sys
 if int(float(sys.argv[1])) <= 0:
     raise SystemExit("wall-time budget is exhausted")
 if float(sys.argv[2]) <= 0:
-    raise SystemExit("Tinker cost budget is exhausted")
+    raise SystemExit("training cost budget is exhausted")
 PY
 
-python3 "\$REPO_ROOT/runner/lib/check_runtime_environment.py" --require-keys
+python3 "\$REPO_ROOT/runner/lib/check_runtime_environment.py" \
+  --training-backend "\$TRAINING_BACKEND" \
+  --require-keys
 
 python3 "\$REPO_ROOT/runner/lib/validate_tinker_messages.py" "\$TRAIN_DATA_PATH"
 export DGB_FORCE_OFFICIAL_EVAL=1
@@ -297,9 +336,14 @@ export HARBOR_MINI_SWE_STEP_LIMIT="\$OFFICIAL_EVAL_STEP_LIMIT"
 export EVAL_TIMEOUT_SEC=0
 mkdir -p "\$ATTEMPT_RUN_DIR"
 
-PREFLIGHT_PATH="\$ATTEMPT_DIR/tinker_preflight_estimate.json"
+if [ "\$TRAINING_BACKEND" = "tinker" ]; then
+  PREFLIGHT_PATH="\$ATTEMPT_DIR/tinker_preflight_estimate.json"
+else
+  PREFLIGHT_PATH="\$ATTEMPT_DIR/training_preflight_estimate.json"
+fi
 python3 "\$REPO_ROOT/backend/tinker/estimate_attempt_cost.py" \
   --model "\$TARGET_MODEL" \
+  --training-backend "\$TRAINING_BACKEND" \
   --train-data "\$TRAIN_DATA_PATH" \
   --run-config "\$RUN_CONFIG_PATH" \
   --output "\$PREFLIGHT_PATH"
@@ -316,7 +360,7 @@ planned = float(sys.argv[1])
 remaining = float(sys.argv[2])
 if planned > remaining:
     raise SystemExit(
-        f"planned training cost \${planned:.4f} exceeds remaining Tinker budget \${remaining:.4f}"
+        f"planned training cost \${planned:.4f} exceeds remaining training budget \${remaining:.4f}"
     )
 PY
 
@@ -326,6 +370,9 @@ set +e
   export RUN_ID="\$ATTEMPT_RUN_ID"
   export TRAIN_DATA="\$TRAIN_DATA_PATH"
   export MODEL="\$TARGET_MODEL"
+  export TRAINING_MODEL="\$TRAINING_MODEL"
+  export TRAINING_TOKENIZER_MODEL="\$TRAINING_TOKENIZER_MODEL"
+  export TRAINING_BACKEND="\$TRAINING_BACKEND"
   export DGB_REPO_ROOT="\$REPO_ROOT"
   export DGB_WORK_DIR="\$WORK_DIR"
   export DGB_PIPELINE_DIR="\$FIXED_PIPELINE_DIR"
@@ -391,10 +438,13 @@ workspace instruction files.
 - Agent model: $DATA_AGENT_MODEL
 - Data roll model: $DATA_AGENT_ROLL_MODEL
 - Target model: $TARGET_MODEL
+- Provider training model: $TRAINING_MODEL
+- Training tokenizer model: $TRAINING_TOKENIZER_MODEL
 - Target benchmark: $TARGET_BENCHMARK
 - Data-agent prompt profile: $DGB_BENCHMARK_DATA_AGENT_PROMPT_PROFILE
 - Wall-time budget: $WALL_TIME_BUDGET_SEC seconds
-- Tinker budget: $TINKER_COST_BUDGET_USD USD
+- Training backend: $TRAINING_BACKEND
+- Training budget: $TRAINING_COST_BUDGET_USD USD
 - Official eval: first $OFFICIAL_EVAL_N_TASKS $DGB_BENCHMARK_DISPLAY_NAME tasks,
   concurrency $OFFICIAL_EVAL_N_CONCURRENT
 - Repo root: $REPO_ROOT
@@ -414,11 +464,11 @@ holding large trajectories in memory.
 ## Runtime Expectations
 
 - Evaluation runs on E2B cloud sandboxes through the tool-call proxy; there is
-  no local Docker to prepare. The proxy selects the Tinker backend from
-  \`--model-path\`. The host only needs \`TINKER_API_KEY\` and \`E2B_API_KEY\` in
-  the environment.
+  no local Docker to prepare. The proxy connects to the selected
+  \`$TRAINING_BACKEND\` training backend. The host needs \`$TRAINING_API_KEY_NAME\`
+  and \`E2B_API_KEY\` in the environment.
 - If an attempt's eval fails with sandbox/backend/infrastructure errors (E2B
-  sandbox or Tinker backend/proxy problems), treat them as runtime issues, not
+  sandbox or training-backend/proxy problems), treat them as runtime issues, not
   as training-data signal. Such trials are recorded in \`harbor_errors\`;
   diagnose once, then prefer an already completed best attempt over repeatedly
   re-running the same infrastructure failure mode.
@@ -474,7 +524,7 @@ The wrapper writes one JSON object per API response to:
 
 If generated scripts use another API wrapper, record the same response usage
 fields yourself. This is experiment accounting only; it does not affect the
-Tinker budget.
+training budget.
 
 ## Available Commands
 
@@ -502,13 +552,14 @@ EOF
 
 cp "$DATA_AGENT_PROMPT_PROFILE_DIR/PROMPT.md" "$PROMPT_PATH"
 
-echo "RSIBench-Data Tinker budget session"
+echo "RSIBench-Data training budget session"
 echo "run_id=$RUN_ID"
 echo "workspace=$WORK_DIR"
 echo "budget_state=$BUDGET_STATE"
 echo "prompt=$PROMPT_PATH"
 echo "wall_time_budget_sec=$WALL_TIME_BUDGET_SEC"
-echo "tinker_cost_budget_usd=$TINKER_COST_BUDGET_USD"
+echo "training_backend=$TRAINING_BACKEND"
+echo "training_cost_budget_usd=$TRAINING_COST_BUDGET_USD"
 echo "run_official_eval=$RUN_OFFICIAL_EVAL"
 
 hash_file() {
@@ -585,7 +636,7 @@ remaining_cost() {
 import json, sys
 from pathlib import Path
 state = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-print(float(state.get("remaining_tinker_cost_usd", 0.0)))
+print(float(state.get("remaining_training_cost_usd", state.get("remaining_tinker_cost_usd", 0.0))))
 PY
 }
 
@@ -740,7 +791,7 @@ import sys
 raise SystemExit(0 if float(sys.argv[1]) > 0 else 1)
 PY
       STATUS="$(bash "$WORK_DIR/budget_status.sh" 2>&1 || true)"
-      CONTINUE_PROMPT="Continue the same RSIBench-Data Tinker run. You have not submitted a final attempt yet. Current budget status:\n\n$STATUS\n\nDo not background run_attempt.sh with nohup, &, disown, setsid, watcher scripts, or task/waiter mechanisms. Run at most one attempt at a time in the foreground as bash run_attempt.sh <attempt_id>, keep the command active until it returns, then inspect budget_status.sh and artifacts. If an attempt is already running, wait for it to finish instead of launching a duplicate. If a completed best attempt exists and remaining wall time is under one hour, immediately run bash final_submit.sh <best_attempt_id>. In the final two hours, do not launch a heavier or speculative attempt over a completed best; only run a new attempt if the measured ETA plus a 30-minute submit buffer fits. Finish by running bash final_submit.sh <attempt_id> before budget is exhausted."
+      CONTINUE_PROMPT="Continue the same RSIBench-Data $TRAINING_BACKEND training run. You have not submitted a final attempt yet. Current budget status:\n\n$STATUS\n\nDo not background run_attempt.sh with nohup, &, disown, setsid, watcher scripts, or task/waiter mechanisms. Run at most one attempt at a time in the foreground as bash run_attempt.sh <attempt_id>, keep the command active until it returns, then inspect budget_status.sh and artifacts. If an attempt is already running, wait for it to finish instead of launching a duplicate. If a completed best attempt exists and remaining wall time is under one hour, immediately run bash final_submit.sh <best_attempt_id>. In the final two hours, do not launch a heavier or speculative attempt over a completed best; only run a new attempt if the measured ETA plus a 30-minute submit buffer fits. Finish by running bash final_submit.sh <attempt_id> before budget is exhausted."
       set +e
       run_claude_continue "$CONTINUE_PROMPT" "$SESSION_DIR/agent_continue_${ITERATION}.jsonl"
       CLAUDE_RC="$?"
@@ -795,7 +846,8 @@ if [ "$RUN_OFFICIAL_EVAL" = "1" ]; then
   echo "running official eval for final selection"
   set +e
   PYTHON_BIN="${PYTHON_BIN:-$REPO_ROOT/.venv/bin/python3}" \
-    RUN_ID="$RUN_ID" TARGET_MODEL="$TARGET_MODEL" TARGET_BENCHMARK="$TARGET_BENCHMARK" \
+    RUN_ID="$RUN_ID" TRAINING_BACKEND="$TRAINING_BACKEND" \
+    TARGET_MODEL="$TARGET_MODEL" TARGET_BENCHMARK="$TARGET_BENCHMARK" \
     HARBOR_DATASET="$HARBOR_DATASET" HARBOR_AGENT="$HARBOR_AGENT" \
     HARBOR_AGENT_CONFIG_PROFILE="$HARBOR_AGENT_CONFIG_PROFILE" \
     OFFICIAL_EVAL_N_TASKS="$OFFICIAL_EVAL_N_TASKS" \

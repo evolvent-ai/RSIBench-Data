@@ -26,9 +26,6 @@ BUDGET_STATE="$SESSION_DIR/runner_state/budget_state.json"
 mkdir -p "$OFFICIAL_DIR"
 OFFICIAL_LOG="$OFFICIAL_DIR/official_eval.log"
 
-"$PYTHON_BIN" "$REPO_ROOT/runner/lib/check_runtime_environment.py" --require-keys \
-  >"$OFFICIAL_LOG" 2>&1
-
 if [ -z "${TARGET_BENCHMARK:-}" ] && [ -f "$BUDGET_STATE" ]; then
   TARGET_BENCHMARK_FROM_STATE="$("$PYTHON_BIN" - "$BUDGET_STATE" <<'PY' || true
 import json
@@ -75,38 +72,76 @@ print(value)
 PY
 )"
 
-TRAIN_METADATA="$REPO_ROOT/artifacts/runs/$SELECTED_ATTEMPT_RUN_ID/tinker_train_metadata.json"
-MODEL_PATH="$("$PYTHON_BIN" - "$TRAIN_METADATA" <<'PY'
+ATTEMPT_RUN_DIR="$REPO_ROOT/artifacts/runs/$SELECTED_ATTEMPT_RUN_ID"
+TRAIN_METADATA="$ATTEMPT_RUN_DIR/training_metadata.json"
+if [ ! -f "$TRAIN_METADATA" ]; then
+  TRAIN_METADATA="$ATTEMPT_RUN_DIR/tinker_train_metadata.json"
+fi
+if [ ! -f "$TRAIN_METADATA" ]; then
+  echo "missing training metadata for selected attempt: $SELECTED_ATTEMPT_RUN_ID" >&2
+  exit 1
+fi
+
+eval "$("$PYTHON_BIN" - "$TRAIN_METADATA" <<'PY'
 import json
+import shlex
 import sys
 from pathlib import Path
+
 data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-value = data.get("model_path")
-if not isinstance(value, str) or not value:
+model_path = data.get("model_path")
+if not isinstance(model_path, str) or not model_path:
     raise SystemExit("model_path missing")
-print(value)
+values = {
+    "MODEL_PATH": model_path,
+    "METADATA_TRAINING_BACKEND": data.get("training_backend") or "tinker",
+    "TRAINING_SESSION_ID": data.get("training_session_id") or "",
+    "TOKENIZER_MODEL": data.get("tokenizer_model") or "",
+    "METADATA_TRAINING_BASE_URL": data.get("training_base_url") or "",
+}
+for name, value in values.items():
+    print(f"{name}={shlex.quote(str(value))}")
 PY
 )"
+TRAINING_BACKEND="$METADATA_TRAINING_BACKEND"
+FIREWORKS_SERVERLESS_BASE_URL="${METADATA_TRAINING_BASE_URL:-${FIREWORKS_SERVERLESS_BASE_URL:-https://api.fireworks.ai/training/v1/serverless}}"
+if [ "$TRAINING_BACKEND" = "fireworks" ]; then
+  : "${TRAINING_SESSION_ID:?training_session_id missing from Fireworks training metadata}"
+  : "${TOKENIZER_MODEL:?tokenizer_model missing from Fireworks training metadata}"
+fi
+
+"$PYTHON_BIN" "$REPO_ROOT/runner/lib/check_runtime_environment.py" \
+  --training-backend "$TRAINING_BACKEND" \
+  --require-keys >"$OFFICIAL_LOG" 2>&1
 
 # Re-run the official setting on the selected checkpoint via the E2B path:
-# proxy sandbox + selected Tinker backend + harbor E2B task sandboxes. The CLI
-# writes harbor result.json under OFFICIAL_DIR/harbor/jobs and the sampling cost
-# to OFFICIAL_DIR/tinker_cost_estimate.json.
+# proxy sandbox + selected training backend + Harbor E2B task sandboxes.
+eval_args=(
+  --model-path "$MODEL_PATH"
+  --run-dir "$OFFICIAL_DIR"
+  --base-model "$TARGET_MODEL"
+  --training-backend "$TRAINING_BACKEND"
+  --harbor-dataset "$HARBOR_DATASET"
+  --harbor-agent "$HARBOR_AGENT"
+  --agent-config-profile "$HARBOR_AGENT_CONFIG_PROFILE"
+  --n-tasks "$OFFICIAL_EVAL_N_TASKS"
+  --n-concurrent "$OFFICIAL_EVAL_N_CONCURRENT"
+  --n-attempts "$OFFICIAL_EVAL_N_ATTEMPTS"
+  --step-limit "$OFFICIAL_EVAL_STEP_LIMIT"
+)
+if [ "$TRAINING_BACKEND" = "fireworks" ]; then
+  eval_args+=(
+    --training-session-id "$TRAINING_SESSION_ID"
+    --tokenizer-model "$TOKENIZER_MODEL"
+    --fireworks-serverless-base-url "$FIREWORKS_SERVERLESS_BASE_URL"
+  )
+fi
+
 START_TS="$(date +%s)"
 set +e
 (
   cd "$REPO_ROOT"
-  "$PYTHON_BIN" -m backend.e2b_eval \
-    --model-path "$MODEL_PATH" \
-    --run-dir "$OFFICIAL_DIR" \
-    --base-model "$TARGET_MODEL" \
-    --harbor-dataset "$HARBOR_DATASET" \
-    --harbor-agent "$HARBOR_AGENT" \
-    --agent-config-profile "$HARBOR_AGENT_CONFIG_PROFILE" \
-    --n-tasks "$OFFICIAL_EVAL_N_TASKS" \
-    --n-concurrent "$OFFICIAL_EVAL_N_CONCURRENT" \
-    --n-attempts "$OFFICIAL_EVAL_N_ATTEMPTS" \
-    --step-limit "$OFFICIAL_EVAL_STEP_LIMIT"
+  "$PYTHON_BIN" -m backend.e2b_eval "${eval_args[@]}"
 ) >>"$OFFICIAL_LOG" 2>&1
 RETURN_CODE="$?"
 set -e
@@ -134,11 +169,17 @@ print("null")
 PY
 )"
 
+TRAINING_COST_ESTIMATE="$OFFICIAL_DIR/training_cost_estimate.json"
+if [ ! -f "$TRAINING_COST_ESTIMATE" ] && [ -f "$OFFICIAL_DIR/tinker_cost_estimate.json" ]; then
+  TRAINING_COST_ESTIMATE="$OFFICIAL_DIR/tinker_cost_estimate.json"
+fi
+
 "$PYTHON_BIN" - "$OFFICIAL_DIR/official_eval.json" "$RUN_ID" "$SELECTED_ATTEMPT_RUN_ID" "$MODEL_PATH" \
   "$RETURN_CODE" "$START_TS" "$END_TS" "$HARBOR_RESULT" "$HARBOR_SCORE" \
-  "$OFFICIAL_DIR/tinker_cost_estimate.json" "$TARGET_BENCHMARK" "$DGB_BENCHMARK_ID" \
+  "$TRAINING_COST_ESTIMATE" "$TARGET_BENCHMARK" "$DGB_BENCHMARK_ID" \
   "$HARBOR_DATASET" "$HARBOR_AGENT" "$HARBOR_AGENT_CONFIG_PROFILE" \
-  "$OFFICIAL_EVAL_N_TASKS" "$OFFICIAL_EVAL_N_CONCURRENT" "$OFFICIAL_EVAL_STEP_LIMIT" "$OFFICIAL_EVAL_N_ATTEMPTS" <<'PY'
+  "$OFFICIAL_EVAL_N_TASKS" "$OFFICIAL_EVAL_N_CONCURRENT" "$OFFICIAL_EVAL_STEP_LIMIT" \
+  "$OFFICIAL_EVAL_N_ATTEMPTS" "$TRAINING_BACKEND" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -167,8 +208,12 @@ data = {
     "duration_sec": int(sys.argv[7]) - int(sys.argv[6]),
     "harbor_result_path": sys.argv[8] or None,
     "harbor_score": None if score_arg == "null" else float(score_arg),
-    "tinker_usage": usage,
 }
+if sys.argv[20] == "tinker":
+    data["tinker_usage"] = usage
+else:
+    data["training_backend"] = sys.argv[20]
+    data["training_usage"] = usage
 output.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 print(output)
 PY

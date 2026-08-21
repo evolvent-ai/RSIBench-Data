@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Append one attempt result to budget_state.json using Tinker cost accounting."""
+"""Append one attempt result to budget_state.json using backend cost accounting."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def main() -> int:
     timings = read_json(run_dir / "timings.json", {})
     harbor_result = read_harbor_result(run_dir)
     score = harbor_result["score"]
-    cost_detail = estimate_tinker_cost(run_dir)
+    cost_detail = estimate_training_cost(run_dir)
     now = int(time.time())
     started_at = int(state.get("started_at", now))
     status = attempt_status(args.return_code, harbor_result)
@@ -46,10 +46,18 @@ def main() -> int:
         "harbor_score": score,
         "harbor_errors": harbor_result["n_errors"],
         "harbor_result_path": harbor_result["path"],
-        "estimated_tinker_usd": cost_detail["estimated_total_usd"],
-        "tinker_cost_detail": cost_detail,
         "updated_at": now,
     }
+
+    budget = state.get("budget", {})
+    uses_generic_fields = "training_cost_budget_usd" in budget
+    cost_key = "estimated_training_usd" if uses_generic_fields else "estimated_tinker_usd"
+    detail_key = "training_cost_detail" if uses_generic_fields else "tinker_cost_detail"
+    used_key = "estimated_training_usd_used" if uses_generic_fields else "estimated_tinker_usd_used"
+    remaining_key = "remaining_training_cost_usd" if uses_generic_fields else "remaining_tinker_cost_usd"
+    budget_key = "training_cost_budget_usd" if uses_generic_fields else "tinker_cost_budget_usd"
+    iteration[cost_key] = cost_detail["estimated_total_usd"]
+    iteration[detail_key] = cost_detail
 
     iterations = [
         item
@@ -58,22 +66,30 @@ def main() -> int:
     ]
     iterations.append(iteration)
     state["iterations"] = iterations
-    state["estimated_tinker_usd_used"] = sum(
-        float(item.get("estimated_tinker_usd", 0.0)) for item in iterations
+    state[used_key] = sum(
+        float(item.get(cost_key, 0.0)) for item in iterations
     )
     state["elapsed_sec"] = max(0, now - started_at)
     wall_budget = int(state.get("budget", {}).get("wall_time_budget_sec", 0))
-    cost_budget = float(state.get("budget", {}).get("tinker_cost_budget_usd", 0.0))
+    cost_budget = float(budget.get(budget_key, 0.0))
     state["remaining_wall_time_sec"] = max(0, wall_budget - state["elapsed_sec"])
-    state["remaining_tinker_cost_usd"] = max(0.0, cost_budget - state["estimated_tinker_usd_used"])
+    state[remaining_key] = max(0.0, cost_budget - state[used_key])
     recompute_best(state)
     write_json(state_path, state)
     return 0
 
 
-def estimate_tinker_cost(run_dir: Path) -> dict[str, Any]:
-    train = read_json(run_dir / "tinker_train_metadata.json", {})
-    sample = read_json(run_dir / "tinker_cost_estimate.json", {})
+def estimate_training_cost(run_dir: Path) -> dict[str, Any]:
+    train_path = preferred_artifact_path(
+        run_dir / "training_metadata.json",
+        run_dir / "tinker_train_metadata.json",
+    )
+    sample_path = preferred_artifact_path(
+        run_dir / "training_cost_estimate.json",
+        run_dir / "tinker_cost_estimate.json",
+    )
+    train = read_json(train_path, {})
+    sample = read_json(sample_path, {})
     train_tokens = int_or_zero(train.get("processed_train_tokens"))
     train_usd = float_or_zero(train.get("estimated_train_usd"))
     prompt_tokens = int_or_zero(sample.get("prompt_tokens"))
@@ -87,9 +103,20 @@ def estimate_tinker_cost(run_dir: Path) -> dict[str, Any]:
         "sample_total_tokens": prompt_tokens + completion_tokens,
         "estimated_sample_usd": sample_usd,
         "estimated_total_usd": train_usd + sample_usd,
-        "train_metadata_path": str(run_dir / "tinker_train_metadata.json"),
-        "sample_cost_path": str(run_dir / "tinker_cost_estimate.json"),
+        "train_metadata_path": str(train_path),
+        "sample_cost_path": str(sample_path),
     }
+
+
+def estimate_tinker_cost(run_dir: Path) -> dict[str, Any]:
+    """Backward-compatible alias for callers using the old helper name."""
+    return estimate_training_cost(run_dir)
+
+
+def preferred_artifact_path(primary: Path, legacy: Path) -> Path:
+    if primary.exists() or not legacy.exists():
+        return primary
+    return legacy
 
 
 def attempt_status(return_code: int, harbor_result: dict[str, Any]) -> str:
