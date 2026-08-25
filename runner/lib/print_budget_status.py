@@ -66,8 +66,10 @@ def main() -> int:
     print()
     print("Recent attempts:")
     for item in state.get("iterations", [])[-5:]:
+        scope = item.get("evaluation_scope", "full")
         print(
             f"- {item.get('attempt_id')} status={item.get('status')} "
+            f"scope={scope} "
             f"score={item.get('harbor_score')} "
             f"tinker_usd=${float(item.get('estimated_tinker_usd', 0.0)):.4f} "
             f"config={item.get('run_config', {})}"
@@ -76,20 +78,34 @@ def main() -> int:
         print()
         print("Active attempts:")
         for item in active:
-            print(f"- {item['attempt_id']} status=running tinker_usd~=${item['estimated_tinker_usd']:.4f}")
+            print(
+                f"- {item['attempt_id']} owner={item.get('owner_id')} "
+                f"scope={item.get('evaluation_scope', 'full')} status=running "
+                f"tinker_usd~=${item['estimated_tinker_usd']:.4f}"
+            )
     return 0
 
 
 def active_attempt_estimates(state: dict, runs_root: Path) -> list[dict]:
     run_id = state.get("run_id")
+    reservations: dict[str, dict] = {}
+    for item in state.get("active_attempts", []):
+        if not isinstance(item, dict):
+            continue
+        attempt_run_id = item.get("attempt_run_id")
+        if not isinstance(attempt_run_id, str) or not attempt_run_id:
+            continue
+        reservations[attempt_run_id] = {
+            **item,
+            "estimated_tinker_usd": float(item.get("reserved_tinker_usd", 0.0)),
+        }
     if not isinstance(run_id, str) or not run_id or not runs_root.exists():
-        return []
+        return list(reservations.values())
     completed_run_ids = {
         item.get("attempt_run_id")
         for item in state.get("iterations", [])
         if isinstance(item, dict)
     }
-    active: list[dict] = []
     for timings_path in sorted(runs_root.glob(f"{run_id}-*/timings.json")):
         attempt_run_id = timings_path.parent.name
         if attempt_run_id in completed_run_ids:
@@ -99,14 +115,18 @@ def active_attempt_estimates(state: dict, runs_root: Path) -> list[dict]:
             continue
         cost = estimate_tinker_cost(timings_path.parent)
         attempt_id = attempt_run_id.removeprefix(f"{run_id}-")
-        active.append(
-            {
-                "attempt_id": attempt_id,
-                "attempt_run_id": attempt_run_id,
-                "estimated_tinker_usd": float(cost.get("estimated_total_usd", 0.0)),
-            }
-        )
-    return active
+        measured = float(cost.get("estimated_total_usd", 0.0))
+        existing = reservations.get(attempt_run_id, {})
+        reservations[attempt_run_id] = {
+            **existing,
+            "attempt_id": attempt_id,
+            "attempt_run_id": attempt_run_id,
+            "estimated_tinker_usd": max(
+                measured,
+                float(existing.get("estimated_tinker_usd", 0.0)),
+            ),
+        }
+    return sorted(reservations.values(), key=lambda item: str(item.get("attempt_id", "")))
 
 def session_dir_for_budget_state(path: Path) -> Path:
     if path.parent.name == "runner_state":

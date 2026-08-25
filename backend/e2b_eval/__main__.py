@@ -32,6 +32,7 @@ from backend.e2b_eval.e2b_eval import (
     run_e2b_eval,
 )
 from backend.tinker.pricing import price_per_1m
+from runner.lib.validate_task_ids import load_task_ids
 
 
 def main() -> int:
@@ -45,13 +46,31 @@ def main() -> int:
     parser.add_argument("--n-tasks", type=int, default=OFFICIAL_N_TASKS)
     parser.add_argument("--n-concurrent", type=int, default=OFFICIAL_N_CONCURRENT)
     parser.add_argument("--n-attempts", type=int, default=1)
+    parser.add_argument(
+        "--infra-retries",
+        type=int,
+        default=0,
+        help="retry only allowlisted Harbor/E2B infrastructure exceptions",
+    )
     parser.add_argument("--step-limit", type=int, default=OFFICIAL_STEP_LIMIT)
+    parser.add_argument(
+        "--task-ids-file",
+        help="optional JSON list of Harbor task names to evaluate instead of the full dataset",
+    )
     args = parser.parse_args()
+
+    if args.infra_retries < 0:
+        parser.error("--infra-retries must be non-negative")
 
     if not os.environ.get("TINKER_API_KEY"):
         raise SystemExit("TINKER_API_KEY is required")
     if not os.environ.get("E2B_API_KEY"):
         raise SystemExit("E2B_API_KEY is required")
+
+    try:
+        task_ids = load_task_ids(args.task_ids_file)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
 
     run_dir = Path(args.run_dir)
     scores, proxy_url = asyncio.run(
@@ -65,7 +84,9 @@ def main() -> int:
             n_tasks=args.n_tasks,
             n_concurrent=args.n_concurrent,
             n_attempts=args.n_attempts,
+            infra_retries=args.infra_retries,
             step_limit=args.step_limit,
+            task_ids=task_ids,
         )
     )
 
@@ -75,6 +96,7 @@ def main() -> int:
     completion_tokens = int(scores.tokens_out or 0)
     prefill_usd = prompt_tokens / 1_000_000 * price_per_1m(args.base_model, "prefill")
     sample_usd = completion_tokens / 1_000_000 * price_per_1m(args.base_model, "sample")
+    effective_n_tasks = len(task_ids) if task_ids is not None else args.n_tasks
     cost = {
         "prompt_tokens": prompt_tokens,
         "completion_tokens": completion_tokens,
@@ -86,11 +108,14 @@ def main() -> int:
         "harbor_dataset": args.harbor_dataset,
         "harbor_agent": args.harbor_agent,
         "agent_config_profile": args.agent_config_profile,
-        "n_tasks": args.n_tasks,
+        "n_tasks": effective_n_tasks,
         "n_concurrent": args.n_concurrent,
         "n_attempts": args.n_attempts,
+        "infra_retries": args.infra_retries,
         "step_limit": args.step_limit,
     }
+    if task_ids is not None:
+        cost["task_ids"] = task_ids
     (run_dir / "tinker_cost_estimate.json").write_text(
         json.dumps(cost, indent=2), encoding="utf-8"
     )

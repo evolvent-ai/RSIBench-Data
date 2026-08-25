@@ -88,6 +88,25 @@ class FinalSelectionTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "attempt_id may only contain"):
                 self.module.validate_attempt_selection(workspace, budget_state, "../bad")
 
+    def test_subset_attempt_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace, budget_state = self.make_workspace(tmp)
+            self.write_budget_state(
+                budget_state,
+                [
+                    {
+                        "attempt_id": "a1",
+                        "attempt_run_id": "session-a1",
+                        "status": "completed",
+                        "return_code": 0,
+                        "evaluation_scope": "subset",
+                    }
+                ],
+            )
+
+            with self.assertRaisesRegex(ValueError, "diagnostic subset"):
+                self.module.validate_attempt_selection(workspace, budget_state, "a1")
+
 
 if __name__ == "__main__":
     unittest.main()

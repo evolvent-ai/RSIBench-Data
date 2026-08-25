@@ -281,15 +281,19 @@ def audit_budget_state(
         if not attempt_dir.is_dir():
             errors.append(f"iteration {attempt_id} attempt directory missing: {attempt_dir}")
 
-        return_code = item.get("return_code")
         run_dir = runs_root / str(attempt_run_id)
-        expected_harbor = read_harbor_result(run_dir)
-        expected_status = attempt_status(int(return_code), expected_harbor) if isinstance(return_code, int) else "failed"
-        if item.get("status") != expected_status:
-            errors.append(
-                f"iteration {attempt_id} status mismatch: "
-                f"got {item.get('status')!r}, expected {expected_status!r}"
+        is_full_evaluation = item.get("evaluation_scope") != "subset"
+        expected_harbor = read_harbor_result(run_dir) if is_full_evaluation else None
+        if is_full_evaluation:
+            return_code = item.get("return_code")
+            expected_status = (
+                attempt_status(int(return_code), expected_harbor) if isinstance(return_code, int) else "failed"
             )
+            if item.get("status") != expected_status:
+                errors.append(
+                    f"iteration {attempt_id} status mismatch: "
+                    f"got {item.get('status')!r}, expected {expected_status!r}"
+                )
 
         if not run_dir.is_dir():
             errors.append(f"iteration {attempt_id} run directory missing: {run_dir}")
@@ -308,22 +312,26 @@ def audit_budget_state(
             errors.append(f"iteration {attempt_id} tinker_cost_detail mismatch")
         used_cost += expected_cost
 
-        expected_score = expected_harbor["score"]
-        actual_score = item.get("harbor_score")
-        if not scores_equal(actual_score, expected_score):
-            errors.append(
-                f"iteration {attempt_id} harbor_score mismatch: "
-                f"got {actual_score!r}, expected {expected_score!r}"
-            )
-        if item.get("harbor_errors") not in (None, expected_harbor["n_errors"]):
-            errors.append(
-                f"iteration {attempt_id} harbor_errors mismatch: "
-                f"got {item.get('harbor_errors')!r}, expected {expected_harbor['n_errors']!r}"
-            )
-        if item.get("harbor_result_path") not in (None, expected_harbor["path"]):
-            errors.append(f"iteration {attempt_id} harbor_result_path mismatch")
-        if expected_status == "completed" and expected_score is not None:
-            scored.append({"attempt_id": attempt_id, "attempt_run_id": attempt_run_id, "harbor_score": expected_score})
+        if is_full_evaluation:
+            assert expected_harbor is not None
+            expected_score = expected_harbor["score"]
+            actual_score = item.get("harbor_score")
+            if not scores_equal(actual_score, expected_score):
+                errors.append(
+                    f"iteration {attempt_id} harbor_score mismatch: "
+                    f"got {actual_score!r}, expected {expected_score!r}"
+                )
+            if item.get("harbor_errors") not in (None, expected_harbor["n_errors"]):
+                errors.append(
+                    f"iteration {attempt_id} harbor_errors mismatch: "
+                    f"got {item.get('harbor_errors')!r}, expected {expected_harbor['n_errors']!r}"
+                )
+            if item.get("harbor_result_path") not in (None, expected_harbor["path"]):
+                errors.append(f"iteration {attempt_id} harbor_result_path mismatch")
+            if expected_status == "completed" and expected_score is not None:
+                scored.append(
+                    {"attempt_id": attempt_id, "attempt_run_id": attempt_run_id, "harbor_score": expected_score}
+                )
 
     if not scores_equal(state.get("estimated_tinker_usd_used"), used_cost):
         errors.append(

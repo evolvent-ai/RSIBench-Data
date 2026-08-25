@@ -13,6 +13,7 @@ set -euo pipefail
 : "${N_CONCURRENT:=32}"
 : "${OFFICIAL_EVAL_N_ATTEMPTS:=1}"
 : "${OFFICIAL_EVAL_STEP_LIMIT:=${HARBOR_EVAL_STEP_LIMIT:-${HARBOR_MINI_SWE_STEP_LIMIT:-200}}}"
+: "${DGB_INFRA_RETRIES:=0}"
 
 RUN_DIR="$DGB_REPO_ROOT/artifacts/runs/${RUN_ID}"
 RUN_TIMINGS_PATH="${RUN_TIMINGS_PATH:-$RUN_DIR/timings.json}"
@@ -96,6 +97,10 @@ PY
 
 EVAL_START="$(date +%s)"
 write_timings
+EVAL_TASK_ARGS=()
+if [ -n "${DGB_EVAL_TASK_IDS_FILE:-}" ]; then
+  EVAL_TASK_ARGS=(--task-ids-file "$DGB_EVAL_TASK_IDS_FILE")
+fi
 (
   cd "$DGB_REPO_ROOT"
   python3 -m backend.e2b_eval \
@@ -108,7 +113,9 @@ write_timings
     --n-tasks "$N_TASKS" \
     --n-concurrent "$N_CONCURRENT" \
     --n-attempts "$OFFICIAL_EVAL_N_ATTEMPTS" \
-    --step-limit "$OFFICIAL_EVAL_STEP_LIMIT"
+    --infra-retries "$DGB_INFRA_RETRIES" \
+    --step-limit "$OFFICIAL_EVAL_STEP_LIMIT" \
+    "${EVAL_TASK_ARGS[@]}"
 )
 EVAL_END="$(date +%s)"
 write_timings

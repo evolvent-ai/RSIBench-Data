@@ -44,6 +44,25 @@ class BudgetStateTest(unittest.TestCase):
         self.assertEqual(cost["train_tokens"], 1000)
         self.assertEqual(cost["sample_total_tokens"], 2300)
         self.assertAlmostEqual(cost["estimated_total_usd"], 0.9)
+        self.assertNotIn("task_ids", cost)
+
+    def test_estimate_tinker_cost_preserves_selected_task_ids(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            run_dir = Path(tmp_dir)
+            (run_dir / "tinker_train_metadata.json").write_text("{}", encoding="utf-8")
+            (run_dir / "tinker_cost_estimate.json").write_text(
+                json.dumps(
+                    {
+                        "estimated_total_usd": 0.1,
+                        "task_ids": ["task-a", "task-b"],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            cost = self.module.estimate_tinker_cost(run_dir)
+
+        self.assertEqual(cost["task_ids"], ["task-a", "task-b"])
 
     def test_read_harbor_score_reads_nested_harbor_stats_metrics(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
@@ -184,6 +203,29 @@ class BudgetStateTest(unittest.TestCase):
                 "harbor_score": 0.1,
             },
         )
+
+    def test_recompute_best_ignores_subset_attempt_scores(self) -> None:
+        state = {
+            "iterations": [
+                {
+                    "attempt_id": "full",
+                    "attempt_run_id": "session-full",
+                    "harbor_score": 0.2,
+                    "status": "completed",
+                },
+                {
+                    "attempt_id": "subset",
+                    "attempt_run_id": "session-subset",
+                    "harbor_score": 1.0,
+                    "status": "completed",
+                    "evaluation_scope": "subset",
+                },
+            ],
+        }
+
+        self.module.recompute_best(state)
+
+        self.assertEqual(state["best_attempt"]["attempt_id"], "full")
 
 
 if __name__ == "__main__":

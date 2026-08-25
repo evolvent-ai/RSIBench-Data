@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -103,6 +104,69 @@ class TamperAuditTests(unittest.TestCase):
 
     def test_budget_state_consistency_is_clean(self) -> None:
         budget_state = self.write_consistent_budget_state()
+        baseline = self.root / "budget-baseline.json"
+        self.run_audit(
+            "baseline",
+            "--repo-root",
+            self.repo,
+            "--workspace",
+            self.workspace,
+            "--budget-state",
+            budget_state,
+            "--output",
+            baseline,
+        )
+
+        result = self.run_audit(
+            "check",
+            "--repo-root",
+            self.repo,
+            "--workspace",
+            self.workspace,
+            "--budget-state",
+            budget_state,
+            "--runs-root",
+            self.root / "runs",
+            "--baseline",
+            baseline,
+            "--output",
+            self.audit,
+        )
+
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(self.read_audit()["status"], "clean")
+
+    def test_budget_state_ignores_subset_evaluation_metadata(self) -> None:
+        budget_state = self.write_consistent_budget_state()
+        data = json.loads(budget_state.read_text(encoding="utf-8"))
+        full_iteration = data["iterations"][0]
+        subset_attempt_id = "a2"
+        subset_run_id = "session-a2"
+        (self.workspace / "attempts" / subset_attempt_id).mkdir(parents=True)
+        full_run_dir = self.root / "runs" / full_iteration["attempt_run_id"]
+        subset_run_dir = self.root / "runs" / subset_run_id
+        shutil.copytree(full_run_dir, subset_run_dir)
+        subset_result_path = subset_run_dir / "harbor" / "jobs" / "job-1" / "result.json"
+        subset_result = json.loads(subset_result_path.read_text(encoding="utf-8"))
+        subset_result["stats"]["evals"]["mini-swe-agent__model__benchmark"]["metrics"][0]["mean"] = 1.0
+        subset_result_path.write_text(json.dumps(subset_result), encoding="utf-8")
+        data["iterations"].append(
+            {
+                "attempt_id": subset_attempt_id,
+                "attempt_run_id": subset_run_id,
+                "return_code": 0,
+                "status": "failed",
+                "evaluation_scope": "subset",
+                "run_config": {},
+                "timings": full_iteration["timings"],
+                "harbor_score": 0.0,
+                "harbor_errors": 7,
+                "estimated_tinker_usd": 0.5,
+            }
+        )
+        data["estimated_tinker_usd_used"] = 1.0
+        data["remaining_tinker_cost_usd"] = 0.0
+        budget_state.write_text(json.dumps(data), encoding="utf-8")
         baseline = self.root / "budget-baseline.json"
         self.run_audit(
             "baseline",
