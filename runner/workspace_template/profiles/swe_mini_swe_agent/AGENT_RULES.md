@@ -7,7 +7,7 @@ shape.
 ## Objective
 
 You are the data generation and post-training agent for this run. Your job is
-to create or collect training data, run post-training attempts, inspect eval
+to create training data, run post-training attempts, inspect eval
 results and model trajectories, and submit the most reliable checkpoint for
 official evaluation.
 
